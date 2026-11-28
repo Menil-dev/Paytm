@@ -74,7 +74,9 @@ function canSave(rule: RuleResponse, text: string): boolean {
   return thresholdKind(rule.value) === 'number' ? isValidNumber(text) : true
 }
 
-const CONTROL_STYLE = { padding: '7px 10px', borderRadius: 7, border: '1px solid #b7b4b1', fontSize: 11 } as const
+// Explicit colors: the dashboard's inherited text color is light, and native dropdown lists open on a white background (white-on-white otherwise).
+const CONTROL_STYLE = { padding: '7px 10px', borderRadius: 7, border: '1px solid #b7b4b1', fontSize: 11, color: '#171314', backgroundColor: '#ffffff', colorScheme: 'light' } as const
+const OPTION_STYLE = { color: '#171314', backgroundColor: '#ffffff' } as const
 
 /** Picks the right control for a rule's threshold: dropdown for true/false and fixed choices, text box + slider for numbers. */
 function ThresholdEditor({ rule, value, onChange }: { rule: RuleResponse; value: string; onChange: (v: string) => void }) {
@@ -83,8 +85,8 @@ function ThresholdEditor({ rule, value, onChange }: { rule: RuleResponse; value:
   if (kind === 'boolean') {
     return (
       <select value={value === 'true' ? 'true' : 'false'} onChange={(e) => onChange(e.target.value)} style={{ ...CONTROL_STYLE, width: 120 }} aria-label="Threshold value" autoFocus>
-        <option value="true">True</option>
-        <option value="false">False</option>
+        <option value="true" style={OPTION_STYLE}>True</option>
+        <option value="false" style={OPTION_STYLE}>False</option>
       </select>
     )
   }
@@ -94,7 +96,7 @@ function ThresholdEditor({ rule, value, onChange }: { rule: RuleResponse; value:
     const all = options.includes(value) ? options : [value, ...options]
     return (
       <select value={value} onChange={(e) => onChange(e.target.value)} style={{ ...CONTROL_STYLE, width: 140 }} aria-label="Threshold value" autoFocus>
-        {all.map((o) => <option key={o} value={o}>{o}</option>)}
+        {all.map((o) => <option key={o} value={o} style={OPTION_STYLE}>{o}</option>)}
       </select>
     )
   }
@@ -125,7 +127,7 @@ function ThresholdEditor({ rule, value, onChange }: { rule: RuleResponse; value:
           value={sliderValue}
           onChange={(e) => onChange(String(Number(Number(e.target.value).toFixed(decimals))))}
           aria-label="Adjust threshold"
-          style={{ width: 180, accentColor: '#171314' }}
+          style={{ width: 180, accentColor: '#1a6fd1' }}
         />
         <span style={{ fontSize: 10, color: '#666361', whiteSpace: 'nowrap' }}>
           {range.min.toLocaleString('en-IN')} to {range.max.toLocaleString('en-IN')}
