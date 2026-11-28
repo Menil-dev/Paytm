@@ -173,16 +173,33 @@ feature engine + cross-source checks   derived features, income/obligation discr
           </Section>
 
           <Section id="tuning" eyebrow="Control" title="Tuning levers">
-            <p>Three levers adjust behaviour after training. Two are live in the product and the third is deliberately out of scope.</p>
+            <H3>The problem: the economy changes, the model does not</H3>
+            <p>A model is trained once, on past data. When conditions shift (incomes fall, defaults rise in a sector), two different things can go wrong. <strong className="text-foreground">Calibration drift</strong>: the model still orders applicants correctly, but its risk levels are off, for example it says 12% where reality is now closer to 17%. <strong className="text-foreground">Ranking drift</strong>: the reasons people default have changed, so the order itself is wrong.</p>
+            <H3>Why not simply retrain?</H3>
+            <p>Retraining needs outcome labels, and real defaults take a year or more to show up, so in a shock the data that would teach the model the new world does not exist yet. A new model also has to be re-validated and approved before it can touch live decisions. So CreditGate separates fast, controlled levers from the slow one.</p>
+            <H3>The levers, from lightest to heaviest</H3>
             <Table
-              head={['Lever', 'What it changes', 'Retraining needed?']}
+              head={['Lever', 'What it does', 'Retraining needed?', 'In the dashboard?']}
               rows={[
-                [<strong key="a" className="text-foreground">1. Rule thresholds and weighted-scoring weights</strong>, 'Rules are versioned. Admin-set weights apply to each normalised deviation (clipped to −1…1 and weighted only after normalising). The weighted deviations sum into one signal that feeds the model as a single input.', 'No'],
-                [<strong key="b" className="text-foreground">2. Recalibration offsets</strong>, 'An admin offset, per risk grade, applied to the model probability before it is mapped to a grade. It sits at the output because a multiplier on an input can only shrink or flip a value, never re-anchor a whole distribution (for example, "average incomes fell this year").', 'No'],
-                [<strong key="c" className="text-foreground">3. Full retraining</strong>, 'New data and a new model fit.', 'Out of scope for this build'],
+                [<strong key="a" className="text-foreground">1. Rule thresholds</strong>, 'Change a cut-off, for example credit utilisation from 0.75 to 0.70. Applicants who used to pass straight through now go to a human reviewer. Versioned and audit-logged, takes effect on the next decision.', 'No', 'Yes (Rule engine tab)'],
+                [<strong key="b" className="text-foreground">2. Scoring weights</strong>, 'An admin weight on a field, applied to its normalised deviation (clipped to −1…1, weighted only after normalising). The weighted deviations are summed into one signal that feeds the model as a single input, so the model\'s input shape never changes.', 'No', 'Not yet (backend only)'],
+                [<strong key="c" className="text-foreground">3. Recalibration offset</strong>, 'A small admin-set number added to the model\'s probability, per risk grade, before it is mapped to a grade. Fixes calibration drift. Each change is a new version with before and after values in the audit log; setting it back to 0 undoes it.', 'No', 'Not yet (backend only)'],
+                [<strong key="d" className="text-foreground">4. Full retraining</strong>, 'New data and a new model fit, on the normal validation cycle. The only fix for ranking drift.', 'Yes. Out of scope for this build', 'No'],
               ]}
             />
-            <p>A known trade-off is documented in the code: because the weighted signal is also one of the features the model learns importance over, the admin weight and the model weighting compound. SHAP contributions are therefore shown separately from the admin signal instead of being merged.</p>
+            <H3>Why the offset sits at the output</H3>
+            <p>Suppose average incomes fall 10%. Multiplying the income input by 0.9 does not help: the model learned what &quot;low income&quot; means relative to the old distribution, so you would be changing the question rather than correcting the answer. A multiplier on an input can shrink or flip a value but cannot re-anchor a whole distribution. Shifting the output says it directly: whatever the model computed, this grade is now riskier by this much.</p>
+            <H3>Worked example</H3>
+            <p>An individual applicant declares ₹10 lakh income and the model gives a raw risk probability of 0.22. That is grade B (0.10–0.25), priced at 5.0× income, capped at ₹75 lakh, at 12%. Eligible amount: ₹50 lakh.</p>
+            <p>An admin sets an offset of <Code>+0.05</Code> on grade B. The probability becomes 0.27, which falls in grade C (0.25–0.45): 3.5× income, capped at ₹40 lakh, at 14%. Eligible amount: ₹35 lakh. The same applicant now gets a smaller limit at a higher rate, with no retraining, no code change and a full audit entry.</p>
+            <H3>What this does not do</H3>
+            <ul className="list-disc space-y-2 pl-6">
+              <li>It corrects levels, not ordering. If the model ranks applicants wrongly, only retraining fixes that.</li>
+              <li>The offset is chosen by the grade of the raw probability, so near a band edge a large offset can reorder two close applicants. A single monotone adjustment curve would avoid this.</li>
+              <li>Nothing here says what the offset should be. In production you would monitor predicted versus observed default rate per grade and set it from the gap. This build has synthetic data, so that loop is not built or validated.</li>
+              <li>The weights and offsets are implemented and tested in the backend, but there is no dashboard or API control for them yet; only rule thresholds are editable live.</li>
+            </ul>
+            <p>A known trade-off for weights: because the weighted signal is also one of the features the model learns importance over, the admin weight and the model weighting compound. SHAP contributions are therefore shown separately from the admin signal instead of being merged.</p>
           </Section>
 
           <Section id="rules" eyebrow="Policy" title="Rule engine">
