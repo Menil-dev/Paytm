@@ -2,7 +2,7 @@
 
 import {
   AlertTriangle, ArrowUpRight, ChevronDown, CircleHelp, ClipboardCheck, Database,
-  FileSearch, GitBranch, Home, MoreHorizontal, Settings2, UsersRound, X,
+  FileSearch, GitBranch, Home, MoreHorizontal, X,
 } from 'lucide-react'
 import { ROLE_LABELS, useRole } from '@/lib/role-context'
 
@@ -72,26 +72,17 @@ export function Sidebar({
             {key === 'exceptions' && exceptionCount !== null && exceptionCount > 0 && <b>{exceptionCount}</b>}
           </button>
         ))}
-        <span className="nav-label nav-label-spaced">Manage</span>
-        <button className="nav-item" disabled>
-          <UsersRound />
-          <span>Team &amp; access</span>
-        </button>
-        <button className="nav-item" disabled>
-          <Settings2 />
-          <span>Settings</span>
-        </button>
       </nav>
 
       <div className="sidebar-bottom">
-        <div className="help-card">
+        <a className="help-card" href="/how-it-works" target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none', color: 'inherit' }}>
           <CircleHelp />
           <div>
             <strong>Need a hand?</strong>
-            <span>Read the playbook</span>
+            <span>How CreditGate works</span>
           </div>
           <ArrowUpRight />
-        </div>
+        </a>
         <div className="user-row">
           <div className="avatar">{role ? role.slice(-2).toUpperCase() : '--'}</div>
           <div>

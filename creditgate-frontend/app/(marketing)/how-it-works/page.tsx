@@ -23,6 +23,7 @@ const TOC = [
   ['explain', 'Explainability'],
   ['audit', 'Audit trail'],
   ['guide', 'Dashboard guide'],
+  ['applicants', 'Adding applicants'],
   ['testing', 'Testing'],
   ['limitations', 'Limitations'],
 ] as const
@@ -287,16 +288,40 @@ feature engine + cross-source checks   derived features, income/obligation discr
               ]}
             />
             <Shot src="/docs/02-overview.png" alt="Overview tab" caption="2. Overview: the selected application's decision, plus what you have submitted from this browser." />
-            <Shot src="/docs/03-applications.png" alt="Applications tab" caption="3. Applications: start a New account onboarding, or pick an Existing applicant from the pool." />
+            <Shot src="/docs/03-applications.png" alt="Applications tab" caption="3. Applications → Existing applicant: search the seeded pool of 8,000 applicants and select one to submit. (New account, the guided demo, is covered under Adding applicants.)" />
             <Shot src="/docs/05-rules.png" alt="Rule engine tab" caption="4. Rule engine: active rules per pipeline, each with an Edit button." />
             <H3>The demo flow to try</H3>
             <ol className="list-decimal space-y-2 pl-5">
-              <li>Choose <strong className="text-foreground">Admin</strong>, open <strong className="text-foreground">Applications</strong>, pick <strong className="text-foreground">Existing applicant</strong>, select someone from the pool and submit. Some applicants are approved straight through and priced; others are routed to an exception queue. Try a few.</li>
+              <li>Choose <strong className="text-foreground">Admin</strong>, open <strong className="text-foreground">Applications</strong> and add an applicant (<a href="#applicants" className="text-primary underline underline-offset-4">two routes, explained below</a>). The quickest way to see every outcome is <strong className="text-foreground">New account</strong>, which has one scenario per outcome.</li>
               <li>Open <strong className="text-foreground">Overview</strong> to see that application&apos;s decision: rule trace, risk grade, SHAP, eligible amount and rate.</li>
               <li>If it was routed, open <strong className="text-foreground">Exceptions</strong>, choose the matching level and approve or reject it. The decision re-fires.</li>
               <li>In <strong className="text-foreground">Rule engine</strong>, change one threshold (for example the bureau-score cut-off), go back to the same application and use <strong className="text-foreground">Re-run decision</strong>. The before and after outcomes appear side by side.</li>
               <li>Open <strong className="text-foreground">Audit trail</strong> for that application to see the decisions, the exception action and the rule change.</li>
             </ol>
+          </Section>
+
+          <Section id="applicants" eyebrow="Walkthrough" title="Adding applicants">
+            <p>There are two routes into the system, both under <strong className="text-foreground">Applications</strong>. Either way the applicant goes through exactly the same feature, rules, scoring, pricing and SHAP pipeline.</p>
+
+            <H3>Route 1: New account (guided demo)</H3>
+            <p>A four-step onboarding that creates a brand-new applicant. It is a demo generator, not free-form data entry: you pick a scenario, and the system builds a synthetic profile shaped to land on that outcome. The identity and consent steps are mocks, with no real Aadhaar, PAN or Account Aggregator calls.</p>
+            <Shot src="/docs/08-new-account-identity.png" alt="New account step 1: verify identity" caption="Step 1, Verify identity: enter a 12-digit Aadhaar number and a PAN. Only the format is checked, and it is not a real UIDAI or NSDL lookup." />
+            <Shot src="/docs/09-new-account-consent.png" alt="New account step 2: grant consent" caption="Step 2, Grant consent: a mock Account Aggregator consent gate, shown with a KYC reference." />
+            <Shot src="/docs/10-new-account-factors.png" alt="New account step 3: applicant factors" caption="Step 3, Applicant factors: choose the scenario, applicant type, declared monthly income, requested loan amount and tenure." />
+            <Table
+              head={['Scenario', 'Outcome it is built to produce']}
+              rows={[
+                [<strong key="a" className="text-foreground">Clean file</strong>, 'Straight-through approval (strong bureau score, no delinquency)'],
+                [<strong key="b" className="text-foreground">Delinquent</strong>, 'Hard reject (very low bureau score or a hard negative)'],
+                [<strong key="c" className="text-foreground">Borderline</strong>, 'L1 exception (bureau score in the 600–699 band)'],
+                [<strong key="d" className="text-foreground">High loan amount</strong>, 'L2 exception (a forced high requested amount)'],
+              ]}
+            />
+            <Shot src="/docs/11-new-account-result.png" alt="New account step 4: decision" caption="Step 4, Decision: the outcome, risk grade, eligible amount and rate, with the rule trace and SHAP explanation." />
+
+            <H3>Route 2: Existing applicant</H3>
+            <p>Search the seeded pool of 8,000 applicants (for example by an ID such as <Code>APP000002</Code>), select one, review or override the requested amount and tenure on the right, and submit it for evaluation. Outcomes here come from the applicants&apos; real generated data, so you cannot pick the result in advance.</p>
+            <p>After either route the application appears in the Applications queue and the Overview tab, where you can open its decision, work any exception, and read its audit trail.</p>
           </Section>
 
           <Section id="testing" eyebrow="Verification" title="Testing">
