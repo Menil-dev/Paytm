@@ -37,7 +37,7 @@ feature engine + cross-source checks    src/features     derived features, incom
 | ML | XGBoost (one model per pipeline), SHAP, Polars / pandas |
 | Explanations | Rules trace + SHAP + optional Gemini summary |
 | Frontend | Next.js 16, React 19, Tailwind, shadcn/ui |
-| Deploy | Docker (Hugging Face Space) for the API, Neon for Postgres, Vercel for the frontend |
+| Deploy | Docker on Google Cloud Run for the API, Neon for Postgres, Vercel for the frontend |
 
 ## Run it locally
 

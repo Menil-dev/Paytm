@@ -14,5 +14,5 @@ python -m src.rules.seed_rules
 python -m src.pricing.seed_pricing
 python -m src.scoring.seed_weighted_scoring
 
-echo "[start] starting API on port ${PORT:-7860} (dataset preload takes ~1 min before the port opens)"
-exec uvicorn src.api.main:app --host 0.0.0.0 --port "${PORT:-7860}"
+echo "[start] starting API on port ${PORT:-8080} (dataset preload takes ~1 min before the port opens)"
+exec uvicorn src.api.main:app --host 0.0.0.0 --port "${PORT:-8080}"

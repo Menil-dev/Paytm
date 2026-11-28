@@ -1,0 +1,22 @@
+# secrets and local state must never enter an image
+.env
+*.env
+.env.*
+!.env.example
+.git
+.gitignore
+.claude
+.pytest_cache
+__pycache__
+*.pyc
+# not needed by the API container
+creditgate-frontend
+frontend
+node_modules
+package.json
+package-lock.json
+neon.ts
+data/features
+*.zip
+*.md
+!README.md
