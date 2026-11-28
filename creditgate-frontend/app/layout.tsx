@@ -19,11 +19,10 @@ export const metadata: Metadata = {
   description: 'A clear, explainable command center for modern credit underwriting teams.',
   icons: {
     icon: [
-      { url: '/icon-light-32x32.png', media: '(prefers-color-scheme: light)' },
-      { url: '/icon-dark-32x32.png', media: '(prefers-color-scheme: dark)' },
-      { url: '/icon.svg', type: 'image/svg+xml' },
+      { url: '/brand-icon.svg', type: 'image/svg+xml' },
+      { url: '/brand-icon-32.png', sizes: '32x32', type: 'image/png' },
     ],
-    apple: '/apple-icon.png',
+    apple: '/brand-apple-icon.png',
   },
 }
 
