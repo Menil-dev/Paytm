@@ -81,9 +81,9 @@ export default function UnderwritingHome() {
 
       {authOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md">
-          <div className="relative grid max-h-[90vh] w-full max-w-5xl overflow-hidden rounded-[2rem] border border-white/15 bg-card shadow-2xl lg:grid-cols-2">
+          <div className="relative grid max-h-[90vh] w-full max-w-5xl grid-rows-[minmax(0,1fr)] overflow-hidden rounded-[2rem] border border-white/15 bg-card shadow-2xl lg:grid-cols-2">
             <button aria-label="Close" onClick={() => { setAuthOpen(false); setPendingRole(null) }} className="absolute right-5 top-5 z-10 rounded-full border border-white/10 bg-background/70 p-2 text-muted-foreground hover:text-foreground"><X size={18} /></button>
-            <div className="flex flex-col justify-center p-8 sm:p-12">
+            <div className="flex min-h-0 flex-col overflow-y-auto p-6 sm:p-10 [&>:first-child]:mt-auto [&>:last-child]:mb-auto">
               <div className="mb-8">
                 <div className="mb-8 flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-primary-foreground"><LockKeyhole size={19} /></div>
                 <p className="font-mono text-xs uppercase tracking-[0.22em] text-primary">Welcome to CreditGate</p>
