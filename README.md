@@ -4,6 +4,15 @@ Explainable credit underwriting for NBFCs: a **configurable business-rules engin
 
 Built for **Codeissance PS-1 - Smart Credit Underwriting & Configurable BRE for NBFC Domain** (3rd place).
 
+## Live demo
+
+- **App:** https://creditgate-liard.vercel.app (pick a role on the landing page; start with **Admin**)
+- **How it works (full docs with screenshots):** https://creditgate-liard.vercel.app/how-it-works
+- **API docs (Swagger):** https://creditgate-api-410056435989.us-east4.run.app/docs
+
+The demo uses synthetic data, a mock Aadhaar/PAN check and a mock Account Aggregator consent step. It has no real login: the role picker simulates the four roles. Quickest tour: **Applications > New account**, then pick a scenario (clean file, delinquent, borderline, high loan amount) to see each outcome.
+
+
 ## What it does
 
 - **Rules decide, ML informs.** Versioned rules produce one of four outcomes: straight-through approval, hard reject, or an L1 / L2 / Credit Head exception. The XGBoost risk signal is one input the rules can reference; it never makes the final call on its own.
