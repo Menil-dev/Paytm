@@ -31,6 +31,112 @@ function buildValuePatch(original: Record<string, unknown>, rawInput: string): R
   return typeof parsed === 'object' && parsed !== null ? (parsed as Record<string, unknown>) : { threshold: parsed }
 }
 
+type ThresholdKind = 'boolean' | 'number' | 'string' | 'raw'
+
+function thresholdKind(value: Record<string, unknown>): ThresholdKind {
+  if (!('threshold' in value)) return 'raw'
+  const t = value.threshold
+  if (typeof t === 'boolean') return 'boolean'
+  if (typeof t === 'number') return 'number'
+  if (typeof t === 'string') return 'string'
+  return 'raw'
+}
+
+/** Fixed choices for string-valued thresholds (matches the bands in src/features/engine.py). */
+const STRING_OPTIONS: Record<string, string[]> = {
+  cash_flow_volatility_band: ['low', 'moderate', 'high'],
+}
+
+/** Slider bounds per field. Unknown numeric fields fall back to a range derived from the current value. */
+const NUMERIC_RANGES: Record<string, { min: number; max: number; step: number }> = {
+  credit_utilization: { min: 0, max: 1, step: 0.01 },
+  emi_to_inflow_ratio: { min: 0, max: 1, step: 0.01 },
+  income_trend_itr: { min: -1, max: 1, step: 0.01 },
+  bureau_score: { min: 300, max: 900, step: 1 },
+  business_vintage_months: { min: 0, max: 120, step: 1 },
+  requested_loan_amount: { min: 0, max: 20_000_000, step: 50_000 },
+}
+
+function rangeFor(field: string, current: number) {
+  const known = NUMERIC_RANGES[field]
+  if (known) return known
+  if (current >= 0 && current <= 1) return { min: 0, max: 1, step: 0.01 }
+  const magnitude = Math.max(Math.abs(current), 1)
+  const step = magnitude >= 1000 ? Math.pow(10, Math.floor(Math.log10(magnitude)) - 2) : 1
+  return { min: 0, max: Math.ceil(magnitude * 3), step }
+}
+
+function isValidNumber(text: string): boolean {
+  return text.trim() !== '' && Number.isFinite(Number(text))
+}
+
+function canSave(rule: RuleResponse, text: string): boolean {
+  return thresholdKind(rule.value) === 'number' ? isValidNumber(text) : true
+}
+
+const CONTROL_STYLE = { padding: '7px 10px', borderRadius: 7, border: '1px solid #b7b4b1', fontSize: 11 } as const
+
+/** Picks the right control for a rule's threshold: dropdown for true/false and fixed choices, text box + slider for numbers. */
+function ThresholdEditor({ rule, value, onChange }: { rule: RuleResponse; value: string; onChange: (v: string) => void }) {
+  const kind = thresholdKind(rule.value)
+
+  if (kind === 'boolean') {
+    return (
+      <select value={value === 'true' ? 'true' : 'false'} onChange={(e) => onChange(e.target.value)} style={{ ...CONTROL_STYLE, width: 120 }} aria-label="Threshold value" autoFocus>
+        <option value="true">True</option>
+        <option value="false">False</option>
+      </select>
+    )
+  }
+
+  if (kind === 'string' && STRING_OPTIONS[rule.field]) {
+    const options = STRING_OPTIONS[rule.field]
+    const all = options.includes(value) ? options : [value, ...options]
+    return (
+      <select value={value} onChange={(e) => onChange(e.target.value)} style={{ ...CONTROL_STYLE, width: 140 }} aria-label="Threshold value" autoFocus>
+        {all.map((o) => <option key={o} value={o}>{o}</option>)}
+      </select>
+    )
+  }
+
+  if (kind === 'number') {
+    const valid = isValidNumber(value)
+    const num = Number(value)
+    const range = rangeFor(rule.field, valid ? num : Number(rule.value.threshold))
+    const decimals = range.step < 1 ? (String(range.step).split('.')[1]?.length ?? 0) : 0
+    const sliderValue = valid ? Math.min(Math.max(num, range.min), range.max) : range.min
+    return (
+      <>
+        <input
+          type="text"
+          inputMode="decimal"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          aria-label="Threshold value"
+          aria-invalid={!valid}
+          style={{ ...CONTROL_STYLE, width: 110, borderColor: valid ? '#b7b4b1' : '#c0392b' }}
+          autoFocus
+        />
+        <input
+          type="range"
+          min={range.min}
+          max={range.max}
+          step={range.step}
+          value={sliderValue}
+          onChange={(e) => onChange(String(Number(Number(e.target.value).toFixed(decimals))))}
+          aria-label="Adjust threshold"
+          style={{ width: 180, accentColor: '#171314' }}
+        />
+        <span style={{ fontSize: 10, color: '#666361', whiteSpace: 'nowrap' }}>
+          {range.min.toLocaleString('en-IN')} to {range.max.toLocaleString('en-IN')}
+        </span>
+      </>
+    )
+  }
+
+  return <input value={value} onChange={(e) => onChange(e.target.value)} aria-label="Threshold value" style={{ ...CONTROL_STYLE, width: 160 }} autoFocus />
+}
+
 export function RulesAdmin() {
   const [pipeline, setPipeline] = useState<ApplicantPipeline>('INDIVIDUAL')
   const [rules, setRules] = useState<RuleResponse[]>([])
@@ -62,7 +168,7 @@ export function RulesAdmin() {
 
   function startEdit(rule: RuleResponse) {
     setEditingCode(rule.rule_code)
-    setEditValue(extractThresholdValue(rule.value))
+    setEditValue(thresholdKind(rule.value) === 'string' ? String(rule.value.threshold) : extractThresholdValue(rule.value))
     setSaveError(null)
   }
 
@@ -130,14 +236,9 @@ export function RulesAdmin() {
                     {rule.severity ? ` / ${rule.severity}` : ''} · priority {rule.priority} · group {rule.rule_group}
                   </span>
                   {isEditing ? (
-                    <div style={{ marginTop: 10, display: 'flex', gap: 8, alignItems: 'center' }}>
-                      <input
-                        value={editValue}
-                        onChange={(e) => setEditValue(e.target.value)}
-                        style={{ padding: '7px 10px', borderRadius: 7, border: '1px solid #b7b4b1', fontSize: 11, width: 160 }}
-                        autoFocus
-                      />
-                      <button className="icon-button" onClick={() => saveEdit(rule)} disabled={saving} type="button" aria-label="Save">
+                    <div style={{ marginTop: 10, display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+                      <ThresholdEditor rule={rule} value={editValue} onChange={setEditValue} />
+                      <button className="icon-button" onClick={() => saveEdit(rule)} disabled={saving || !canSave(rule, editValue)} type="button" aria-label="Save">
                         {saving ? <RefreshCw className="spin" /> : <Check />}
                       </button>
                       <button className="icon-button" onClick={() => setEditingCode(null)} disabled={saving} type="button" aria-label="Cancel">

@@ -282,7 +282,7 @@ feature engine + cross-source checks   derived features, income/obligation discr
               rows={[
                 [<strong key="o" className="text-foreground">Overview</strong>, 'Shows the decision for the application you have selected (rule trace, risk grade, SHAP, pricing, Re-run) and a list of applications submitted from this browser.'],
                 [<strong key="a" className="text-foreground">Applications</strong>, 'Two ways in. New account is a guided onboarding (identity, consent, scenario and factors, result). Existing applicant lets you search the 8,000-applicant pool and submit one for evaluation. The queue lists what you have submitted this session.'],
-                [<strong key="r" className="text-foreground">Rule engine</strong>, 'Switch between Individual and MSME. Each rule shows its field, operator, version, outcome and priority, with an Edit button. Saving creates a new version.'],
+                [<strong key="r" className="text-foreground">Rule engine</strong>, 'Switch between Individual and MSME. Each rule shows its field, operator, version, outcome and priority, with an Edit button. True/false rules use a dropdown, and numeric rules use a text box plus a slider. Saving creates a new version.'],
                 [<strong key="e" className="text-foreground">Exceptions</strong>, 'Tabs for L1, L2 and Credit Head. Each queue lists applicant, outcome, risk grade, eligible amount and notes, and approve / reject uses the role you chose.'],
                 [<strong key="u" className="text-foreground">Audit trail</strong>, 'Scoped to one application, so select an application in Applications first.'],
               ]}
