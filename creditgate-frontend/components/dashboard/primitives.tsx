@@ -57,7 +57,7 @@ export function ErrorNotice({ message, onRetry }: { message: string; onRetry?: (
   )
 }
 
-export function LoadingRow({ label = 'Loading\u2026' }: { label?: string }) {
+export function LoadingRow({ label = 'Loading…' }: { label?: string }) {
   return (
     <div className="footer-note">
       <span>

@@ -21,9 +21,9 @@ import { ErrorNotice, Pill } from './primitives'
 import type { NavKey } from './sidebar'
 
 const SECTION_OPTIONS: { value: OnboardingSection; label: string; description: string }[] = [
-  { value: 'accept', label: 'Clean file', description: 'Guaranteed STP_APPROVED (bureau score 750\u2013820, no delinquency)' },
-  { value: 'reject', label: 'Delinquent', description: 'Guaranteed HARD_REJECT (bureau score 300\u2013579 or a hard negative)' },
-  { value: 'l1', label: 'Borderline', description: 'Guaranteed EXCEPTION_REQUIRED / L1 (bureau score 600\u2013699)' },
+  { value: 'accept', label: 'Clean file', description: 'Guaranteed STP_APPROVED (bureau score 750–820, no delinquency)' },
+  { value: 'reject', label: 'Delinquent', description: 'Guaranteed HARD_REJECT (bureau score 300–579 or a hard negative)' },
+  { value: 'l1', label: 'Borderline', description: 'Guaranteed EXCEPTION_REQUIRED / L1 (bureau score 600–699)' },
   { value: 'l2', label: 'High loan amount', description: 'Guaranteed EXCEPTION_REQUIRED / L2, via a forced high requested amount' },
 ]
 
@@ -180,7 +180,7 @@ export function NewAccountOnboarding({ onDone }: { onDone: (navigateTo: NavKey) 
           <div className="panel-header">
             <div>
               <h2>Verify identity</h2>
-              <p>Format-only mock check \u2014 not a real UIDAI/NSDL lookup.</p>
+              <p>Format-only mock check — not a real UIDAI/NSDL lookup.</p>
             </div>
           </div>
           <div style={{ padding: '0 24px 24px', display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -211,7 +211,7 @@ export function NewAccountOnboarding({ onDone }: { onDone: (navigateTo: NavKey) 
           <div className="panel-header">
             <div>
               <h2>Grant Account Aggregator consent</h2>
-              <p>Mock consent gate \u2014 no real AA/FIU integration.</p>
+              <p>Mock consent gate — no real AA/FIU integration.</p>
             </div>
           </div>
           <div style={{ padding: '0 24px 24px', display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -266,14 +266,14 @@ export function NewAccountOnboarding({ onDone }: { onDone: (navigateTo: NavKey) 
             </Field>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-              <Field label="Declared monthly income (\u20b9)"><input type="number" value={income} onChange={(e) => setIncome(e.target.value)} style={inputStyle} /></Field>
+              <Field label="Declared monthly income (₹)"><input type="number" value={income} onChange={(e) => setIncome(e.target.value)} style={inputStyle} /></Field>
               <Field label="Age"><input type="number" value={age} onChange={(e) => setAge(e.target.value)} style={inputStyle} /></Field>
-              <Field label="Requested loan amount (\u20b9)"><input type="number" value={loanAmount} onChange={(e) => setLoanAmount(e.target.value)} style={inputStyle} /></Field>
+              <Field label="Requested loan amount (₹)"><input type="number" value={loanAmount} onChange={(e) => setLoanAmount(e.target.value)} style={inputStyle} /></Field>
               <Field label="Requested tenure (months)"><input type="number" value={tenure} onChange={(e) => setTenure(e.target.value)} style={inputStyle} /></Field>
               <Field label="Employment vintage (months, optional)"><input type="number" value={employmentVintage} onChange={(e) => setEmploymentVintage(e.target.value)} style={inputStyle} /></Field>
               <Field label="Business vintage (months, optional)"><input type="number" value={businessVintage} onChange={(e) => setBusinessVintage(e.target.value)} style={inputStyle} /></Field>
             </div>
-            <Field label="Declared existing obligations (\u20b9/month)">
+            <Field label="Declared existing obligations (₹/month)">
               <input type="number" value={obligations} onChange={(e) => setObligations(e.target.value)} style={inputStyle} />
             </Field>
 
@@ -299,7 +299,7 @@ export function NewAccountOnboarding({ onDone }: { onDone: (navigateTo: NavKey) 
             <div className="panel-header">
               <div>
                 <h2>{fetchResult.full_name}</h2>
-                <p>{fetchResult.applicant_id} \u00b7 scenario: {fetchResult.section}</p>
+                <p>{fetchResult.applicant_id} · scenario: {fetchResult.section}</p>
               </div>
               {status ? (
                 <Pill status={status.effective_outcome ?? status.outcome ?? 'Processing'} />
@@ -311,16 +311,16 @@ export function NewAccountOnboarding({ onDone }: { onDone: (navigateTo: NavKey) 
             {(polling || !status || status.application_status === 'PROCESSING' || status.application_status === 'RECEIVED') && (
               <div className="decision-result">
                 <span className="decision-icon"><RefreshCw className="spin" /></span>
-                <span>Evaluating\u2026 rules, model scoring, and pricing running now.</span>
+                <span>Evaluating… rules, model scoring, and pricing running now.</span>
               </div>
             )}
 
             {status && status.application_status !== 'PROCESSING' && status.application_status !== 'RECEIVED' && (
               <>
                 <div className="decision-stats">
-                  <div><span>Risk grade</span><strong>{status.risk_grade ?? '\u2014'}</strong></div>
-                  <div><span>Eligible amount</span><strong>{status.eligible_amount ? `\u20b9${status.eligible_amount.toLocaleString('en-IN')}` : '\u2014'}</strong></div>
-                  <div><span>Interest rate</span><strong>{status.interest_rate ? `${status.interest_rate}%` : '\u2014'}</strong></div>
+                  <div><span>Risk grade</span><strong>{status.risk_grade ?? '—'}</strong></div>
+                  <div><span>Eligible amount</span><strong>{status.eligible_amount ? `₹${status.eligible_amount.toLocaleString('en-IN')}` : '—'}</strong></div>
+                  <div><span>Interest rate</span><strong>{status.interest_rate ? `${status.interest_rate}%` : '—'}</strong></div>
                 </div>
 
                 {status.plain_english_explanation && (
@@ -348,7 +348,7 @@ export function NewAccountOnboarding({ onDone }: { onDone: (navigateTo: NavKey) 
                       {status.shap_explanation.top_contributions.map((c) => (
                         <div className="trace-row" key={c.feature}>
                           <span>{c.feature}</span>
-                          <b>value: {c.value ?? '\u2014'}</b>
+                          <b>value: {c.value ?? '—'}</b>
                           <span style={{ fontSize: 10, color: c.shap_value > 0 ? '#a4453f' : '#278c70' }}>
                             {c.shap_value > 0 ? '+' : ''}{c.shap_value.toFixed(4)}
                           </span>

@@ -26,6 +26,9 @@ repo's source needs editing to supply the real key.
 from __future__ import annotations
 
 import os
+import threading
+import time
+from collections import OrderedDict, deque
 
 import httpx
 from dotenv import load_dotenv
@@ -43,6 +46,57 @@ GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-flash-latest")
 GEMINI_URL = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent"
 _TIMEOUT_SECONDS = 8.0  # short — this sits in the request path of a poll the judge is watching live
+
+# --- public-deployment guards -------------------------------------------
+# The explain call sits inside endpoints the frontend POLLS (every ~700ms
+# while a decision is pending, and again on each status refresh), so without
+# these two guards a single open browser tab -- or anyone hitting the public
+# URL -- could burn the whole Gemini quota. Both degrade to "no plain-English
+# paragraph" (None), exactly like a missing key, so nothing user-facing breaks.
+#
+# 1. in-memory cache keyed by the full prompt: the prompt is built only from
+#    the already-computed decision facts, so an unchanged decision re-polled
+#    N times costs ONE Gemini call, not N.
+# 2. a global (not per-IP) rolling cap on real calls per hour/day -- global
+#    on purpose: it bounds total spend regardless of how many IPs hit the
+#    demo. Tune via GEMINI_MAX_PER_HOUR / GEMINI_MAX_PER_DAY; also set a
+#    quota cap on the key itself in Google AI Studio as the hard backstop.
+_MAX_PER_HOUR = int(os.environ.get("GEMINI_MAX_PER_HOUR", "30"))
+_MAX_PER_DAY = int(os.environ.get("GEMINI_MAX_PER_DAY", "200"))
+_CACHE_SIZE = 512
+
+_guard_lock = threading.Lock()
+_cache: "OrderedDict[str, str]" = OrderedDict()
+_call_times: "deque[float]" = deque()
+
+
+def _cache_get(prompt: str) -> str | None:
+    with _guard_lock:
+        text = _cache.get(prompt)
+        if text is not None:
+            _cache.move_to_end(prompt)
+        return text
+
+
+def _cache_put(prompt: str, text: str) -> None:
+    with _guard_lock:
+        _cache[prompt] = text
+        _cache.move_to_end(prompt)
+        while len(_cache) > _CACHE_SIZE:
+            _cache.popitem(last=False)
+
+
+def _allow_call() -> bool:
+    """records and permits a real Gemini call iff both rolling caps have headroom."""
+    now = time.monotonic()
+    with _guard_lock:
+        while _call_times and now - _call_times[0] > 86_400:
+            _call_times.popleft()
+        in_last_hour = sum(1 for t in _call_times if now - t <= 3_600)
+        if in_last_hour >= _MAX_PER_HOUR or len(_call_times) >= _MAX_PER_DAY:
+            return False
+        _call_times.append(now)
+        return True
 
 
 def _build_prompt(
@@ -98,6 +152,13 @@ def generate_plain_english_explanation(
 
     prompt = _build_prompt(outcome, effective_outcome, risk_grade, eligible_amount, interest_rate, reason_codes, top_reasons)
 
+    cached = _cache_get(prompt)
+    if cached is not None:
+        return cached
+    if not _allow_call():
+        print("[llm_explain] Gemini rate cap reached -- returning no plain-English paragraph (structured reasons unaffected)")
+        return None
+
     try:
         response = httpx.post(
             GEMINI_URL,
@@ -148,6 +209,7 @@ def generate_plain_english_explanation(
             # if it recurs: raise maxOutputTokens below rather than assume
             # a parts[] bug again.
             print(f"[llm_explain] response truncated by MAX_TOKENS ({len(text)} chars returned)")
+        _cache_put(prompt, text)
         return text
     except Exception as exc:  # noqa: BLE001 -- any failure here (network, auth, malformed response) must degrade to None, never raise into the request path
         # TEMPORARY diagnostic print -- surfaces the real cause in the uvicorn

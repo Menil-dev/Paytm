@@ -16,7 +16,7 @@ export function Overview({ onNavigate }: { onNavigate: (navigateTo: NavKey) => v
       <div className="page-heading">
         <div>
           <h1>Overview</h1>
-          <p>{selectedApplicationId ? `Application ${selectedApplicationId.slice(0, 8)}\u2026` : 'Select or submit an application to see its decision.'}</p>
+          <p>{selectedApplicationId ? `Application ${selectedApplicationId.slice(0, 8)}…` : 'Select or submit an application to see its decision.'}</p>
         </div>
       </div>
 

@@ -18,6 +18,7 @@ const ROLE_DESCRIPTIONS: Record<UserRole, string> = {
   credit_ops_l1: 'Resolve L1 exceptions and review the standard underwriting queue.',
   credit_ops_l2: 'Resolve L2 exceptions -- higher loan amounts, larger deviations.',
   credit_head: 'Full authority. Can act on any exception level, L1 through Credit Head.',
+  admin: 'Full authority. Can act on any exception level, L1 through Credit Head.',
 }
 
 export default function UnderwritingHome() {

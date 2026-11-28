@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { RefreshCw, Search, Send } from 'lucide-react'
+import { ChevronLeft, ChevronRight, RefreshCw, Search, Send } from 'lucide-react'
 import { ApiError, listApplicants, submitApplication } from '@/lib/api'
 import type { ApplicantSummary } from '@/lib/types'
 import { useSelectedApplication } from '@/lib/selected-application-context'
@@ -13,6 +13,10 @@ export function Intake({ onSubmitted }: { onSubmitted: (navigateTo: NavKey) => v
   const [applicants, setApplicants] = useState<ApplicantSummary[]>([])
   const [loading, setLoading] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [page, setPage] = useState(1)
+  const [totalPages, setTotalPages] = useState(1)
+  const [totalApplicants, setTotalApplicants] = useState(0)
+  const PAGE_SIZE = 25
   const [selectedApplicantId, setSelectedApplicantId] = useState<string | null>(null)
   const [requestedAmount, setRequestedAmount] = useState('')
   const [requestedTenure, setRequestedTenure] = useState('')
@@ -21,12 +25,15 @@ export function Intake({ onSubmitted }: { onSubmitted: (navigateTo: NavKey) => v
   const { selectApplication } = useSelectedApplication()
   const { track } = useTrackedApplications()
 
-  async function loadApplicants(query: string) {
+  async function loadApplicants(query: string, targetPage: number) {
     setLoading(true)
     setLoadError(null)
     try {
-      const res = await listApplicants({ page: 1, pageSize: 10, search: query || undefined })
+      const res = await listApplicants({ page: targetPage, pageSize: PAGE_SIZE, search: query || undefined })
       setApplicants(res.applicants)
+      setTotalPages(res.total_pages)
+      setTotalApplicants(res.total)
+      setPage(res.page)
     } catch (err) {
       setLoadError(err instanceof ApiError ? err.detail : 'Could not reach the backend. Is it running on localhost:8000?')
     } finally {
@@ -35,12 +42,12 @@ export function Intake({ onSubmitted }: { onSubmitted: (navigateTo: NavKey) => v
   }
 
   useEffect(() => {
-    loadApplicants('')
+    loadApplicants('', 1)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {
-    const t = setTimeout(() => loadApplicants(search), 350)
+    const t = setTimeout(() => loadApplicants(search, 1), 350)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search])
@@ -83,7 +90,7 @@ export function Intake({ onSubmitted }: { onSubmitted: (navigateTo: NavKey) => v
               <h2>Applicant pool</h2>
               <p>Search by applicant_id, e.g. &quot;APP0001&quot; or &quot;NEW&quot; for demo-generated ones</p>
             </div>
-            <button className="ghost-button" onClick={() => loadApplicants(search)} type="button">
+            <button className="ghost-button" onClick={() => loadApplicants(search, page)} type="button">
               <RefreshCw /> Refresh
             </button>
           </div>
@@ -94,7 +101,7 @@ export function Intake({ onSubmitted }: { onSubmitted: (navigateTo: NavKey) => v
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search applicant_id\u2026"
+                placeholder="Search applicant_id…"
                 style={{
                   width: '100%', padding: '9px 12px 9px 32px', borderRadius: 8, border: '1px solid #b7b4b1',
                   background: '#fff', fontSize: 12, color: '#171314',
@@ -113,7 +120,7 @@ export function Intake({ onSubmitted }: { onSubmitted: (navigateTo: NavKey) => v
           )}
 
           {loading && !loadError && (
-            <div style={{ padding: '0 19px 14px', fontSize: 11, color: '#666361' }}>Loading\u2026</div>
+            <div style={{ padding: '0 19px 14px', fontSize: 11, color: '#666361' }}>Loading…</div>
           )}
 
           {!loading && !loadError && applicants.length === 0 && (
@@ -131,13 +138,37 @@ export function Intake({ onSubmitted }: { onSubmitted: (navigateTo: NavKey) => v
               <div>
                 <strong>{a.applicant_id}</strong>
                 <span>
-                  {a.applicant_type ?? 'Unknown type'} \u00b7 age {a.age ?? '\u2014'} \u00b7 requested{' '}
-                  {a.requested_loan_amount ? `\u20b9${a.requested_loan_amount.toLocaleString('en-IN')}` : '\u2014'}
+                  {a.applicant_type ?? 'Unknown type'} · age {a.age ?? '—'} · requested{' '}
+                  {a.requested_loan_amount ? `₹${a.requested_loan_amount.toLocaleString('en-IN')}` : '—'}
                 </span>
               </div>
               {a.is_demo_generated && <span className="status-pill status-review"><i className="status-dot" />Demo</span>}
             </div>
           ))}
+
+          {!loading && !loadError && applicants.length > 0 && (
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 19px', fontSize: 11, color: '#666361' }}>
+              <span>Page {page} of {totalPages} · {totalApplicants.toLocaleString('en-IN')} applicants</span>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button
+                  className="ghost-button"
+                  type="button"
+                  disabled={page <= 1}
+                  onClick={() => loadApplicants(search, page - 1)}
+                >
+                  <ChevronLeft /> Prev
+                </button>
+                <button
+                  className="ghost-button"
+                  type="button"
+                  disabled={page >= totalPages}
+                  onClick={() => loadApplicants(search, page + 1)}
+                >
+                  Next <ChevronRight />
+                </button>
+              </div>
+            </div>
+          )}
         </section>
 
         <section className="panel rule-preview bento-navy">
@@ -157,7 +188,7 @@ export function Intake({ onSubmitted }: { onSubmitted: (navigateTo: NavKey) => v
               </div>
 
               <label style={{ fontSize: 10, color: '#8b8b8d', display: 'flex', flexDirection: 'column', gap: 6 }}>
-                Requested loan amount (optional \u2014 defaults to the applicant&apos;s own request)
+                Requested loan amount (optional — defaults to the applicant&apos;s own request)
                 <input
                   type="number"
                   value={requestedAmount}
@@ -181,10 +212,10 @@ export function Intake({ onSubmitted }: { onSubmitted: (navigateTo: NavKey) => v
               {submitError && <div style={{ fontSize: 11, color: '#f07878' }}>{submitError}</div>}
 
               <button className="primary-button" onClick={handleSubmit} disabled={submitting} type="button" style={{ justifyContent: 'center' }}>
-                {submitting ? <RefreshCw className="spin" /> : <Send />} {submitting ? 'Submitting\u2026' : 'Submit for evaluation'}
+                {submitting ? <RefreshCw className="spin" /> : <Send />} {submitting ? 'Submitting…' : 'Submit for evaluation'}
               </button>
               <p style={{ fontSize: 10, color: '#5f6b76', margin: 0 }}>
-                This returns immediately (202) \u2014 evaluation runs asynchronously. You&apos;ll be taken to Overview to watch it decision.
+                This returns immediately (202) — evaluation runs asynchronously. You&apos;ll be taken to Overview to watch it decision.
               </p>
             </div>
           ) : (

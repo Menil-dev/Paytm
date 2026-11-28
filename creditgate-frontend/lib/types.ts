@@ -31,8 +31,8 @@ export type ExceptionStatus = 'PENDING' | 'APPROVED' | 'REJECTED'
 
 export type DecisionOutcome = 'STP_APPROVED' | 'HARD_REJECT' | 'EXCEPTION_REQUIRED' | 'INSUFFICIENT_DATA'
 
-/** the three roles the role-select modal offers -- see src/api/deps.py's _ROLES_ALLOWED_FOR_LEVEL */
-export type UserRole = 'credit_ops_l1' | 'credit_ops_l2' | 'credit_head'
+/** the roles the role-select modal offers -- see src/api/deps.py's _ROLES_ALLOWED_FOR_LEVEL */
+export type UserRole = 'credit_ops_l1' | 'credit_ops_l2' | 'credit_head' | 'admin'
 
 // ---------------------------------------------------------------------------
 // Applications

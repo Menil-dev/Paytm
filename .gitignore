@@ -3,4 +3,10 @@ __pycache__
 .vscode
 .env.local
 */__pycache__/
-data/
+data/*
+!data/raw/
+!data/models/
+.claude/settings.local.json
+*.tsbuildinfo
+.neon
+node_modules/

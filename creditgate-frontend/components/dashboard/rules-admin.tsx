@@ -107,12 +107,12 @@ export function RulesAdmin() {
       {error && <ErrorNotice message={error} onRetry={load} />}
 
       {loading && !error ? (
-        <div className="footer-note"><span><span className="live-dot" /> Loading rules\u2026</span></div>
+        <div className="footer-note"><span><span className="live-dot" /> Loading rules…</span></div>
       ) : (
         <section className="panel rule-list bento-cream" style={{ width: '100%' }}>
           <div className="panel-header">
             <div>
-              <h2>Active rules \u2014 {pipeline}</h2>
+              <h2>Active rules — {pipeline}</h2>
               <p>Sorted by priority. Compound conditions share a rule_group (implicitly AND&apos;d).</p>
             </div>
             <span className="icon-badge"><Layers /></span>
@@ -126,8 +126,8 @@ export function RulesAdmin() {
                 <div style={{ flex: 1 }}>
                   <strong>{rule.rule_code}</strong>
                   <span>
-                    {rule.field} {rule.operator} \u00b7 v{rule.version} \u00b7 {rule.outcome}
-                    {rule.severity ? ` / ${rule.severity}` : ''} \u00b7 priority {rule.priority} \u00b7 group {rule.rule_group}
+                    {rule.field} {rule.operator} · v{rule.version} · {rule.outcome}
+                    {rule.severity ? ` / ${rule.severity}` : ''} · priority {rule.priority} · group {rule.rule_group}
                   </span>
                   {isEditing ? (
                     <div style={{ marginTop: 10, display: 'flex', gap: 8, alignItems: 'center' }}>

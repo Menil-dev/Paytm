@@ -17,12 +17,13 @@ import type { UserRole } from './types'
 const STORAGE_KEY = 'creditgate.role'
 
 export const ROLE_LABELS: Record<UserRole, string> = {
-  credit_ops_l1: 'Credit Ops \u2014 L1',
-  credit_ops_l2: 'Credit Ops \u2014 L2',
+  credit_ops_l1: 'Credit Ops — L1',
+  credit_ops_l2: 'Credit Ops — L2',
   credit_head: 'Credit Head',
+  admin: 'Admin',
 }
 
-export const ALL_ROLES: UserRole[] = ['credit_ops_l1', 'credit_ops_l2', 'credit_head']
+export const ALL_ROLES: UserRole[] = ['credit_ops_l1', 'credit_ops_l2', 'credit_head', 'admin']
 
 interface RoleContextValue {
   role: UserRole | null
@@ -41,7 +42,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     try {
       const stored = window.localStorage.getItem(STORAGE_KEY)
-      if (stored === 'credit_ops_l1' || stored === 'credit_ops_l2' || stored === 'credit_head') {
+      if (stored === 'credit_ops_l1' || stored === 'credit_ops_l2' || stored === 'credit_head' || stored === 'admin') {
         setRoleState(stored)
       }
     } catch {

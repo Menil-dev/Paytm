@@ -43,7 +43,7 @@ export function DecisionPanel({ applicationId }: { applicationId: string }) {
         setDecision(settled)
       }
     } catch (err) {
-      setError(err instanceof ApiError ? err.detail : 'Could not load this application\u2019s decision.')
+      setError(err instanceof ApiError ? err.detail : 'Could not load this application’s decision.')
     } finally {
       setLoading(false)
     }
@@ -76,7 +76,7 @@ export function DecisionPanel({ applicationId }: { applicationId: string }) {
     return (
       <div className="footer-note">
         <span>
-          <span className="live-dot" /> Loading decision\u2026
+          <span className="live-dot" /> Loading decision…
         </span>
       </div>
     )
@@ -99,7 +99,7 @@ export function DecisionPanel({ applicationId }: { applicationId: string }) {
             <div className="panel-header">
               <div>
                 <h2>Decision result</h2>
-                <p>Application {decision.application_id.slice(0, 8)}\u2026 \u00b7 status {decision.application_status}</p>
+                <p>Application {decision.application_id.slice(0, 8)}… · status {decision.application_status}</p>
               </div>
               <Pill status={outcomeToPillStatus(outcome)} label={isProcessing ? 'Processing' : OUTCOME_LABELS[outcome ?? ''] ?? outcome ?? 'Unknown'} />
             </div>
@@ -107,7 +107,7 @@ export function DecisionPanel({ applicationId }: { applicationId: string }) {
             {isProcessing ? (
               <div className="decision-result">
                 <span className="decision-icon"><RefreshCw className="spin" /></span>
-                <span>Evaluation in progress\u2026 this updates automatically.</span>
+                <span>Evaluation in progress… this updates automatically.</span>
               </div>
             ) : (
               <>
@@ -119,15 +119,15 @@ export function DecisionPanel({ applicationId }: { applicationId: string }) {
                 <div className="decision-stats">
                   <div>
                     <span>Risk grade</span>
-                    <strong>{decision.risk_grade ?? '\u2014'}</strong>
+                    <strong>{decision.risk_grade ?? '—'}</strong>
                   </div>
                   <div>
                     <span>Eligible amount</span>
-                    <strong>{decision.eligible_amount ? `\u20b9${decision.eligible_amount.toLocaleString('en-IN')}` : '\u2014'}</strong>
+                    <strong>{decision.eligible_amount ? `₹${decision.eligible_amount.toLocaleString('en-IN')}` : '—'}</strong>
                   </div>
                   <div>
                     <span>Interest rate</span>
-                    <strong>{decision.interest_rate ? `${decision.interest_rate}%` : '\u2014'}</strong>
+                    <strong>{decision.interest_rate ? `${decision.interest_rate}%` : '—'}</strong>
                   </div>
                 </div>
               </>
@@ -165,17 +165,17 @@ export function DecisionPanel({ applicationId }: { applicationId: string }) {
                 <tbody>
                   <tr>
                     <td className="muted-cell">Before</td>
-                    <td>{OUTCOME_LABELS[previousDecision.effective_outcome ?? previousDecision.outcome ?? ''] ?? '\u2014'}</td>
-                    <td>{previousDecision.risk_grade ?? '\u2014'}</td>
-                    <td className="amount">{previousDecision.eligible_amount ? `\u20b9${previousDecision.eligible_amount.toLocaleString('en-IN')}` : '\u2014'}</td>
-                    <td>{previousDecision.interest_rate ? `${previousDecision.interest_rate}%` : '\u2014'}</td>
+                    <td>{OUTCOME_LABELS[previousDecision.effective_outcome ?? previousDecision.outcome ?? ''] ?? '—'}</td>
+                    <td>{previousDecision.risk_grade ?? '—'}</td>
+                    <td className="amount">{previousDecision.eligible_amount ? `₹${previousDecision.eligible_amount.toLocaleString('en-IN')}` : '—'}</td>
+                    <td>{previousDecision.interest_rate ? `${previousDecision.interest_rate}%` : '—'}</td>
                   </tr>
                   <tr>
                     <td className="muted-cell">After</td>
-                    <td>{OUTCOME_LABELS[decision.effective_outcome ?? decision.outcome ?? ''] ?? '\u2014'}</td>
-                    <td>{decision.risk_grade ?? '\u2014'}</td>
-                    <td className="amount">{decision.eligible_amount ? `\u20b9${decision.eligible_amount.toLocaleString('en-IN')}` : '\u2014'}</td>
-                    <td>{decision.interest_rate ? `${decision.interest_rate}%` : '\u2014'}</td>
+                    <td>{OUTCOME_LABELS[decision.effective_outcome ?? decision.outcome ?? ''] ?? '—'}</td>
+                    <td>{decision.risk_grade ?? '—'}</td>
+                    <td className="amount">{decision.eligible_amount ? `₹${decision.eligible_amount.toLocaleString('en-IN')}` : '—'}</td>
+                    <td>{decision.interest_rate ? `${decision.interest_rate}%` : '—'}</td>
                   </tr>
                 </tbody>
               </table>
@@ -193,12 +193,12 @@ export function DecisionPanel({ applicationId }: { applicationId: string }) {
                 {decision.triggered_rules?.length
                   ? `${decision.triggered_rules.length} rule${decision.triggered_rules.length === 1 ? '' : 's'} evaluated`
                   : isProcessing
-                    ? 'Waiting for evaluation to finish\u2026'
+                    ? 'Waiting for evaluation to finish…'
                     : 'No rules evaluated yet'}
               </p>
             </div>
             <button className="text-button" onClick={handleRerun} disabled={rerunning || isProcessing} type="button">
-              {rerunning ? <RefreshCw className="spin" /> : <Workflow />} {rerunning ? 'Re-running\u2026' : 'Re-run decision'}
+              {rerunning ? <RefreshCw className="spin" /> : <Workflow />} {rerunning ? 'Re-running…' : 'Re-run decision'}
             </button>
           </div>
           {rerunError && (
@@ -213,7 +213,7 @@ export function DecisionPanel({ applicationId }: { applicationId: string }) {
                   {rule.field} <span style={{ opacity: 0.55 }}>({rule.rule_code})</span>
                 </span>
                 <b>
-                  {rule.operator} {JSON.stringify(rule.threshold)} \u2014 actual: {JSON.stringify(rule.actual_value)}
+                  {rule.operator} {JSON.stringify(rule.threshold)} — actual: {JSON.stringify(rule.actual_value)}
                 </b>
                 <ConditionBadge conditionMet={rule.condition_met} />
               </div>

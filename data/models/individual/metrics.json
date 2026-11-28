@@ -1,0 +1,54 @@
+{
+  "pipeline": "INDIVIDUAL",
+  "n_samples": 5449,
+  "n_features": 78,
+  "positive_rate": 0.443567627087539,
+  "val_auc": 0.9297328271613781,
+  "val_log_loss": 0.33443857689564416,
+  "val_accuracy": 0.8669724770642202,
+  "val_precision": 0.8565400843881856,
+  "val_recall": 0.8405797101449275,
+  "val_f1": 0.8484848484848485,
+  "top_features": [
+    {
+      "feature": "negative_severity_ratio",
+      "importance": 0.2105412632226944
+    },
+    {
+      "feature": "writeoff_to_sanctioned_ratio",
+      "importance": 0.1599956899881363
+    },
+    {
+      "feature": "bounce_severity_flag",
+      "importance": 0.12210316956043243
+    },
+    {
+      "feature": "dpd_severity_score",
+      "importance": 0.03707977384328842
+    },
+    {
+      "feature": "max_dpd_band",
+      "importance": 0.03248228505253792
+    },
+    {
+      "feature": "bounce_rate",
+      "importance": 0.0296780988574028
+    },
+    {
+      "feature": "emi_to_inflow_ratio",
+      "importance": 0.02326355129480362
+    },
+    {
+      "feature": "income_cagr_2yr",
+      "importance": 0.019226491451263428
+    },
+    {
+      "feature": "income_trend_itr",
+      "importance": 0.018472721800208092
+    },
+    {
+      "feature": "income_trend_direction",
+      "importance": 0.012960790656507015
+    }
+  ]
+}

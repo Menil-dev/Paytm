@@ -12,6 +12,7 @@ const LEVELS_VISIBLE_TO_ROLE: Record<string, ExceptionLevel[]> = {
   credit_ops_l1: ['L1'],
   credit_ops_l2: ['L2'],
   credit_head: ['L1', 'L2', 'CREDIT_HEAD'],
+  admin: ['L1', 'L2', 'CREDIT_HEAD'],
 }
 
 export function ExceptionsQueue({ onCountChange }: { onCountChange?: (count: number) => void }) {
@@ -107,12 +108,12 @@ export function ExceptionsQueue({ onCountChange }: { onCountChange?: (count: num
       {actionError && <ErrorNotice message={actionError} />}
 
       {loading && !error ? (
-        <div className="footer-note"><span><span className="live-dot" /> Loading queue\u2026</span></div>
+        <div className="footer-note"><span><span className="live-dot" /> Loading queue…</span></div>
       ) : (
         <div className="panel applications-panel bento-cream">
           <div className="panel-header">
             <div>
-              <h2>Queue \u2014 {level}</h2>
+              <h2>Queue — {level}</h2>
               <p>{entries.length} pending</p>
             </div>
           </div>
@@ -137,13 +138,13 @@ export function ExceptionsQueue({ onCountChange }: { onCountChange?: (count: num
                         <div className="applicant-avatar">{entry.applicant_id.slice(0, 2)}</div>
                         <div>
                           <strong>{entry.applicant_id}</strong>
-                          <span>{entry.application_id.slice(0, 8)}\u2026</span>
+                          <span>{entry.application_id.slice(0, 8)}…</span>
                         </div>
                       </div>
                     </td>
                     <td><Pill status={entry.decision_outcome} /></td>
-                    <td>{entry.risk_grade ?? '\u2014'}</td>
-                    <td className="amount">{entry.eligible_amount ? `\u20b9${entry.eligible_amount.toLocaleString('en-IN')}` : '\u2014'}</td>
+                    <td>{entry.risk_grade ?? '—'}</td>
+                    <td className="amount">{entry.eligible_amount ? `₹${entry.eligible_amount.toLocaleString('en-IN')}` : '—'}</td>
                     <td className="muted-cell">{new Date(entry.created_at).toLocaleString()}</td>
                     <td>
                       <input

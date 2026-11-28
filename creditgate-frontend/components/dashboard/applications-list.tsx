@@ -19,7 +19,7 @@ export function ApplicationsList({
         <div>
           <h2>{compact ? 'Recent applications' : 'Applications queue'}</h2>
           <p>
-            Submitted from this browser this session (the backend has no list-all endpoint yet \u2014 see{' '}
+            Submitted from this browser this session (the backend has no list-all endpoint yet — see{' '}
             <code style={{ fontSize: 9 }}>src/api/routers/applicants.py</code>).
           </p>
         </div>
@@ -41,7 +41,7 @@ export function ApplicationsList({
                   <div className="applicant-cell">
                     <div className="applicant-avatar">{app.application_id.slice(0, 2)}</div>
                     <div>
-                      <strong>{app.application_id.slice(0, 8)}\u2026</strong>
+                      <strong>{app.application_id.slice(0, 8)}…</strong>
                       <span>full id on click</span>
                     </div>
                   </div>
@@ -59,7 +59,7 @@ export function ApplicationsList({
         </table>
         {ready && applications.length === 0 && (
           <div style={{ padding: '24px 19px', fontSize: 11, color: '#666361' }}>
-            No applications submitted yet from this browser. Head to Applications \u2192 New to submit one.
+            No applications submitted yet from this browser. Head to Applications → New to submit one.
           </div>
         )}
       </div>

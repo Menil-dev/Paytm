@@ -30,7 +30,7 @@ export function AuditTrail({ applicationId }: { applicationId: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [applicationId])
 
-  if (loading) return <div className="footer-note"><span><span className="live-dot" /> Loading audit trail\u2026</span></div>
+  if (loading) return <div className="footer-note"><span><span className="live-dot" /> Loading audit trail…</span></div>
   if (error) return <ErrorNotice message={error} onRetry={load} />
 
   return (
@@ -38,7 +38,7 @@ export function AuditTrail({ applicationId }: { applicationId: string }) {
       <div className="panel-header">
         <div>
           <h2>Audit trail</h2>
-          <p>Application {applicationId.slice(0, 8)}\u2026 \u00b7 {entries.length} event{entries.length === 1 ? '' : 's'}, chronological</p>
+          <p>Application {applicationId.slice(0, 8)}… · {entries.length} event{entries.length === 1 ? '' : 's'}, chronological</p>
         </div>
         <span className="icon-badge"><FileSearch /></span>
       </div>
@@ -50,7 +50,7 @@ export function AuditTrail({ applicationId }: { applicationId: string }) {
               <div style={{ display: 'flex', gap: 12, alignItems: 'baseline' }}>
                 <code style={{ fontSize: 10, color: '#666361', minWidth: 130 }}>{new Date(entry.timestamp).toLocaleString()}</code>
                 <span style={{ fontSize: 11 }}>
-                  <strong>{entry.actor}</strong> \u00b7 {entry.action} \u00b7 <span style={{ opacity: 0.6 }}>{entry.entity_type}</span>
+                  <strong>{entry.actor}</strong> · {entry.action} · <span style={{ opacity: 0.6 }}>{entry.entity_type}</span>
                 </span>
               </div>
               {expanded && (entry.before || entry.after) && (

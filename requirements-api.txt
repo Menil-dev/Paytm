@@ -1,0 +1,27 @@
+# Runtime-only dependencies for the deployed API (Hugging Face Space / any container).
+#
+# requirements.txt also carries the data-generation stack (sdv, Faker, tqdm, rich) that the API
+# never imports at runtime -- those are only needed to REGENERATE data/raw and retrain data/models
+# locally, and sdv alone pulls in a very large dependency tree.
+#
+# Versions are pinned to the exact set verified end to end on Python 3.13 (migrations + seeds,
+# 8,000-applicant dataset build, both pickled XGBoost models loading with no warnings, SHAP, and the
+# decision / rerun / rule-edit / onboarding endpoints against a real Postgres 16).
+# The pickled models in data/models are version-sensitive, so bump xgboost / scikit-learn together
+# with a retrain (python -m src.scoring.trainer), not on their own.
+numpy==2.5.5
+pandas==3.1.1
+polars==2.2.0
+pydantic==2.14.4
+psutil==7.2.2
+joblib==1.6.0
+sqlalchemy==2.1.9
+alembic==1.20.1
+psycopg2-binary==2.9.13
+python-dotenv==1.2.4
+xgboost==3.4.1
+shap==0.54.1
+scikit-learn==1.9.1
+fastapi==0.165.0
+uvicorn==0.54.0
+httpx==0.29.0

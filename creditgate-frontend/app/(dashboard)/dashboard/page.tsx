@@ -42,7 +42,7 @@ function DashboardInner() {
       <div className="app-shell">
         <main className="main-content">
           <div className="page-wrap">
-            <div className="footer-note"><span><span className="live-dot" /> Loading workspace\u2026</span></div>
+            <div className="footer-note"><span><span className="live-dot" /> Loading workspace…</span></div>
           </div>
         </main>
       </div>
