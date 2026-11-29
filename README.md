@@ -4,6 +4,30 @@ Explainable credit underwriting for lenders, and a plain-language credit portal 
 
 CreditGate decides loans with a **configurable business-rules engine**, informs those decisions with a **risk model and SHAP explanations**, routes borderline cases to a **role-gated review queue**, and lets customers see **why** their score is what it is and **what they could change**. MSME lending adds a **fraud-network view** that finds circular trading and shell hubs.
 
+## We sell trust
+
+Lending is a trust problem in four places. CreditGate addresses each one.
+
+| Where trust breaks | What CreditGate does |
+|---|---|
+| **Data is scattered.** A borrower's finances sit across banks, tax filings, GST and investments. | Built on **Account Aggregator (AA)**: with the borrower's consent, AA brings that fragmented data into one place. CreditGate treats that single source as its source of truth for lending. |
+| **Sharing data is not the same as sharing money.** | **AA solves trust for sharing data. CreditGate solves trust for sharing money.** It turns the shared data into a decision a lender can stand behind: a risk grade, an amount, a rate, and the reasons. |
+| **Fake activity.** Circular traders pass money round a loop of firms to look busy and borrow against it. | **Catches circular traders.** The fraud network finds loops where money really goes round in time order, and shell accounts that everything passes through, and states the reasons for each flag. |
+| **Black-box "no".** Borrowers are rejected without knowing why. | Every decision is explained. Customers see **why they fall short** in plain words and use a **what-if simulator** to see how changes would move their score. |
+
+In one line: *rules decide, the model informs, and everyone can see why.*
+
+> **Status, stated plainly:** today the AA step is simulated. The consent flow is a mock and the borrower's data is generated, but the platform works on the same kinds of data AA delivers (bank statements, ITR, investments, GST). The fraud network runs on synthetic data with planted patterns.
+
+## Vision: a credit marketplace (not built yet)
+
+A two-sided marketplace where **people with money fund MSMEs and lend to individuals**, with CreditGate as the trust layer between them.
+
+- **Investors fund MSMEs** that have passed the fraud-network screen.
+- **Lenders lend to individuals**, each shown with a risk grade A to E and a plain-language reason for it.
+- **Why CreditGate fits:** one common language for risk (the grade and the explanation), pricing bands that set the rate, circular-trading checks before an MSME is listed, and an audit trail on every decision.
+- **Before building it:** peer-to-peer lending is a regulated activity in India (the RBI's NBFC-P2P rules), so the design would need to fit that framework.
+
 ## Two surfaces, one backend
 
 **Staff workspace** (`/dashboard`, pick a role on the landing page)
@@ -94,7 +118,7 @@ Container deployment (migrate, seed, serve) is in [`deploy/start.sh`](deploy/sta
 ## Honest limitations
 
 - **Synthetic data, proxy labels.** There is no real repayment history. The model is trained on policy-derived proxy labels, so its validation AUC (~0.93) measures how well it reproduces the policy, not real-world default prediction.
-- **Simulated bureau pull.** A customer's credit and bank data is generated from what they declare at sign-up and stands in for a real bureau or Account Aggregator fetch. Identity checks are format-only.
+- **Simulated Account Aggregator.** The consent step is a mock, and a customer's credit and bank data is generated from what they declare at sign-up. It stands in for a real AA and bureau fetch. Identity checks are format-only.
 - **No real authentication.** Staff roles come from an `X-User-Role` header; customers use mobile number and password with no OTP and no lockout. The authorisation logic is real and tested; proving identity is out of scope.
 - **The simulator is an estimate.** Its score curves are illustrative assumptions, not a bureau formula.
 - **The fraud network is a demonstration.** The transaction graph is synthetic, with one ring and one hub planted in it. A flag is a reason for a person to look, not a verdict.
