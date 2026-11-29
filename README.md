@@ -19,14 +19,18 @@ In one line: *rules decide, the model informs, and everyone can see why.*
 
 > **Status, stated plainly:** today the AA step is simulated. The consent flow is a mock and the borrower's data is generated, but the platform works on the same kinds of data AA delivers (bank statements, ITR, investments, GST). The fraud network runs on synthetic data with planted patterns.
 
-## Vision: a credit marketplace (not built yet)
+## Credit marketplace (demo, simulated money)
 
-A two-sided marketplace where **people with money fund MSMEs and lend to individuals**, with CreditGate as the trust layer between them.
+A two-sided marketplace where **people with money fund MSMEs and lend to individuals**, with CreditGate as the trust layer between them. It runs end to end in this repo, with demo wallets instead of real money.
 
-- **Investors fund MSMEs** that have passed the fraud-network screen.
-- **Lenders lend to individuals**, each shown with a risk grade A to E and a plain-language reason for it.
-- **Why CreditGate fits:** one common language for risk (the grade and the explanation), pricing bands that set the rate, circular-trading checks before an MSME is listed, and an audit trail on every decision.
-- **Before building it:** peer-to-peer lending is a regulated activity in India (the RBI's NBFC-P2P rules), so the design would need to fit that framework.
+- **Only approved loans get listed.** A loan reaches the marketplace only after the same rules and risk model approved it. Listings are built from real decisions, not hand-written.
+- **MSMEs are screened for circular trading first.** An approved business in a detected ring, or acting as a shell hub, is refused a listing. In the demo, the firm that looks best on paper (grade A) is kept off the marketplace for this reason, and staff see it under "Approved, but kept off the marketplace".
+- **Funders see risk, not identity.** Each loan shows a grade A to E, plain-language strengths and watch-outs, the rate and the term, under a public alias.
+- **Funders** create a funder account, browse and filter loans, fund a loan from a demo wallet (₹10 lakh to start), and track a portfolio by grade with the interest it would earn if repaid.
+- **Borrowers** with an approved loan can raise it from funders and watch it fill.
+- **Staff** get a Marketplace tab: listings, funding, and the loans the fraud screen refused.
+
+Not built: real money, escrow, repayment collection and distribution, funder KYC, and a secondary market. Peer-to-peer lending is regulated in India (the RBI's NBFC-P2P rules), so a real launch needs a licensed platform and those controls. Fill the demo marketplace with `python scripts/seed_marketplace.py`.
 
 ## Two surfaces, one backend
 
@@ -36,6 +40,7 @@ A two-sided marketplace where **people with money fund MSMEs and lend to individ
 - **Exceptions:** L1, L2 and Credit Head queues with role-checked approval.
 - **Tuning (Admin only):** scoring weights and recalibration offsets, with an impact preview before anything is applied and a full change history.
 - **Fraud network (MSME tab):** an interactive 3D graph of UPI payments. It flags circular-trading rings (money that really goes round in time order) and shell hubs (one account everything passes through), with the reasons for each flag.
+- **Marketplace tab:** every listing, how funded it is, and the approved loans the circular-trading screen kept off.
 - **Audit trail:** rule edits, decisions, exception actions and tuning changes, with before and after values.
 
 **Customer portal** (`/login`, `/signup`, `/account`)
@@ -43,7 +48,10 @@ A two-sided marketplace where **people with money fund MSMEs and lend to individ
 - **Multi-step sign-up** with different questions for salaried, self-employed and MSME applicants.
 - **Credit score dashboard** in plain words: what is helping, what is holding the score back, and how to improve it. No rule codes.
 - **What if? simulator:** try changes (card usage, EMIs, income, new loans, late payments) or life and business events (a raise, losing a big customer, a seasonal slowdown) and see the estimated score move. The real score is never changed.
-- **Apply for a loan** and follow the decision.
+- **Apply for a loan** and follow the decision, then raise an approved loan from funders on the marketplace.
+
+**Funder portal** (`/invest`, `/market`)
+- A separate funder account, a marketplace of vetted loans with risk grades and reasons, a demo wallet, and a portfolio.
 
 ## How a decision is made
 
@@ -90,6 +98,7 @@ python -m src.scoring.recalibration        # neutral starting offsets
 # clean demo applicants + a UPI network with a planted ring and hub (optional but recommended)
 python scripts/make_clean_demo_data.py
 CREDITGATE_DATA_DIR=data/demo uvicorn src.api.main:app --port 8000
+python scripts/seed_marketplace.py          # in another terminal: runs demo applicants through the engine and lists the approved ones
 #   without CREDITGATE_DATA_DIR the API loads the larger data/raw set instead (about a minute to start)
 
 # 3. frontend
@@ -121,6 +130,7 @@ Container deployment (migrate, seed, serve) is in [`deploy/start.sh`](deploy/sta
 - **Simulated Account Aggregator.** The consent step is a mock, and a customer's credit and bank data is generated from what they declare at sign-up. It stands in for a real AA and bureau fetch. Identity checks are format-only.
 - **No real authentication.** Staff roles come from an `X-User-Role` header; customers use mobile number and password with no OTP and no lockout. The authorisation logic is real and tested; proving identity is out of scope.
 - **The simulator is an estimate.** Its score curves are illustrative assumptions, not a bureau formula.
+- **The marketplace is simulated.** Wallets and pledges are demo records and no money moves; see the marketplace section for what a real launch would need.
 - **The fraud network is a demonstration.** The transaction graph is synthetic, with one ring and one hub planted in it. A flag is a reason for a person to look, not a verdict.
 - **Weights are a gentle lever.** The scoring-weights signal carries about 1% of the model's importance, so recalibration offsets and rule thresholds are the stronger controls. There is no automatic drift detection; a person has to notice and act.
 - **In-memory feature preload.** The API computes features for all applicants once at startup. A production system would use a feature store; `src/api/dataset.py` is the single seam to replace.

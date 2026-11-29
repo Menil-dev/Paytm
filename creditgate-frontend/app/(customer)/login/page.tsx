@@ -17,14 +17,15 @@ export default function LoginPage() {
   const { startSession, customer, ready } = useCustomerAuth()
   const router = useRouter()
 
-  useEffect(() => { if (ready && customer) router.replace('/account') }, [ready, customer, router])
+  useEffect(() => { if (ready && customer) router.replace(customer.applicant_type === 'INVESTOR' ? '/market' : '/account') }, [ready, customer, router])
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     setBusy(true); setError(null)
     try {
-      startSession(await login(mobile.trim(), password))
-      router.replace('/account')
+      const session = await login(mobile.trim(), password)
+      startSession(session)
+      router.replace(session.customer.applicant_type === 'INVESTOR' ? '/market' : '/account')
     } catch (err) {
       setError(err instanceof CustomerApiError ? err.message : 'Could not log in.')
     } finally { setBusy(false) }
@@ -45,7 +46,7 @@ export default function LoginPage() {
           {busy && <RefreshCw className="spin" />} Log in
         </button>
         <p style={{ fontSize: 15, margin: 0, color: '#9a9a9c', textAlign: 'center' }}>
-          New here? <Link href="/signup" style={{ color: '#2cc4e9' }}>Create an account</Link>
+          New here? <Link href="/signup" style={{ color: '#2cc4e9' }}>Create a borrower account</Link> or <Link href="/invest" style={{ color: '#2cc4e9' }}>join as a funder</Link>
         </p>
       </form>
     </PublicShell>

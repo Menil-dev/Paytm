@@ -10,6 +10,7 @@ const LABELS: Record<NavKey, string> = {
   applications: 'Applications',
   personal: 'Personal applications',
   msme: 'MSME applications',
+  market: 'Credit marketplace',
   rules: 'Rule engine',
   exceptions: 'Exceptions',
   audit: 'Audit trail',

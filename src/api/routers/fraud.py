@@ -57,6 +57,7 @@ def _load() -> dict:
             }
 
     result = analyse(edges, profiles)
+    _cache["firm_by_applicant"] = {r["applicant_id"]: {"gstin": r["gstin"], "sector": str(r["business_sector"]).title()} for r in gst.iter_rows(named=True)} if gst_files else {}
 
     truth_path = d / "upi_ground_truth.parquet"
     if truth_path.exists():
@@ -79,3 +80,39 @@ def _load() -> dict:
 @router.get("/graph")
 def fraud_graph() -> dict:
     return _load()
+
+
+def screen_firm(applicant_id: str, gstin: str | None = None) -> dict:
+    """
+    the circular-trading screen used before an MSME can be listed on the marketplace.
+      FLAGGED      -> the firm is part of a detected ring or is a shell hub: it cannot be listed
+      CLEAR        -> the firm is in the payment network and shows no such pattern
+      NOT_SCREENED -> there is no payment history for this firm, so the check could not run (stated, not hidden)
+    """
+    try:
+        g = _load()
+    except HTTPException:
+        return {"status": "NOT_SCREENED", "message": "No payment network is loaded, so the circular-trading check could not run."}
+    gstin = gstin or _cache.get("firm_by_applicant", {}).get(applicant_id, {}).get("gstin")
+    node = next((n for n in g["nodes"] if n["gstin"] == gstin), None) if gstin else None
+    if node is None:
+        return {"status": "NOT_SCREENED", "message": "No UPI payment history on file for this firm, so the circular-trading check could not run."}
+    if node["role"] == "RING_MEMBER":
+        ring = next((r for r in g["rings"] if gstin in r["members"]), None)
+        return {"status": "FLAGGED", "message": f"Part of a circular-trading ring of {len(ring['members']) if ring else 'several'} firms: money goes round the loop in time order.",
+                "evidence": ring["evidence"] if ring else []}
+    if node["role"] == "SHELL_HUB":
+        hub = next((h for h in g["hubs"] if h["gstin"] == gstin), None)
+        return {"status": "FLAGGED", "message": "A shell hub: money from many firms passes straight through this account.", "evidence": hub["evidence"] if hub else []}
+    if node["role"] == "HUB_SPOKE":
+        return {"status": "FLAGGED", "message": "Pays and is paid by a shell hub, so it is part of the same suspicious structure.", "evidence": []}
+    return {"status": "CLEAR", "message": "In the payment network with no circular-trading or shell-hub pattern."}
+
+
+def firm_info(applicant_id: str) -> dict:
+    """gstin and sector for a demo MSME (empty if it is not in the loaded dataset)"""
+    try:
+        _load()
+    except HTTPException:
+        return {}
+    return _cache.get("firm_by_applicant", {}).get(applicant_id, {})

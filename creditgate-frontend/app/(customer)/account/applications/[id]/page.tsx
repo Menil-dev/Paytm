@@ -7,6 +7,7 @@ import { RefreshCw } from 'lucide-react'
 import { CustomerShell } from '@/components/customer/shell'
 import { Notice, inr } from '@/components/customer/kit'
 import { FactorCard, StatusPill } from '@/components/customer/status'
+import { MarketCard } from '@/components/customer/market-card'
 import { CustomerApiError, getApplication, type ApplicationDetail } from '@/lib/customer-api'
 
 function Body() {
@@ -53,6 +54,8 @@ function Body() {
           </div>
         )}
       </article>
+
+      {data.status === 'APPROVED' && data.offer && <MarketCard applicationId={data.id} />}
 
       {data.concerns.length > 0 && (
         <>

@@ -209,6 +209,8 @@ def current_customer(authorization: str | None = Header(default=None), db: Sessi
 def _rehydrate(customer: Customer, dataset: ApplicantDataset) -> tuple[dict, dict, dict, dict]:
     """the generated profile, put back into the in-memory dataset after an API restart"""
     cd = customer.credit_data or {}
+    if not cd:
+        raise HTTPException(status_code=403, detail="this account is a funder account and has no borrower credit profile")
     master, vector, bureau, bank = cd["master"], cd["vector"], cd["bureau"], cd["bank"]
     aid = master["applicant_id"]
     dataset.master_by_id.setdefault(aid, master)

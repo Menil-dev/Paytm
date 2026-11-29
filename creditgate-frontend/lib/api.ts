@@ -242,6 +242,8 @@ export const tuningHistory = (): Promise<TuningHistoryEntry[]> => apiFetch('/tun
 
 export const getFraudGraph = (): Promise<import('./types').FraudGraph> => apiFetch('/fraud/graph')
 
+export const getMarketOverview = (): Promise<import('./market-api').MarketOverview> => apiFetch('/market/overview')
+
 export function getApplicantNames(ids: string[]): Promise<Record<string, string>> {
   if (ids.length === 0) return Promise.resolve({})
   return apiFetch(`/applicants/names?ids=${encodeURIComponent(ids.join(','))}`)

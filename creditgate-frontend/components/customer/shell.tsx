@@ -11,7 +11,10 @@ export function CustomerShell({ children, width = 980 }: { children: ReactNode; 
   const router = useRouter()
   const path = usePathname()
 
+  const isFunder = customer?.applicant_type === 'INVESTOR'
   useEffect(() => { if (ready && !customer) router.replace('/login') }, [ready, customer, router])
+  // funder accounts have no credit profile, so their home is the marketplace
+  useEffect(() => { if (isFunder && path.startsWith('/account')) router.replace('/market') }, [isFunder, path, router])
 
   const link = (href: string, label: string) => (
     <Link href={href} style={{ color: 'inherit', textDecoration: 'none', fontSize: 15, opacity: path === href ? 1 : 0.65, fontWeight: path === href ? 700 : 500 }}>{label}</Link>
@@ -20,13 +23,19 @@ export function CustomerShell({ children, width = 980 }: { children: ReactNode; 
   return (
     <div className="app-shell" style={{ display: 'block' }}>
       <header className="topbar" style={{ padding: '0 40px' }}>
-        <Link href="/account" style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'inherit', textDecoration: 'none' }}>
+        <Link href={isFunder ? '/market' : '/account'} style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'inherit', textDecoration: 'none' }}>
           <span className="brand-mark">C</span><strong style={{ fontSize: 17 }}>CreditGate</strong>
         </Link>
         <nav style={{ display: 'flex', alignItems: 'center', gap: 22 }}>
-          {link('/account', 'My credit score')}
-          {link('/account/simulate', 'What if?')}
-          {link('/account/apply', 'Apply for a loan')}
+          {isFunder ? (<>
+            {link('/market', 'Marketplace')}
+            {link('/market/portfolio', 'My portfolio')}
+          </>) : (<>
+            {link('/account', 'My credit score')}
+            {link('/account/simulate', 'What if?')}
+            {link('/account/apply', 'Apply for a loan')}
+            {link('/market', 'Marketplace')}
+          </>)}
           {customer && <span style={{ fontSize: 15, opacity: 0.8 }}>{customer.full_name}</span>}
           <button className="ghost-button" type="button" onClick={() => { logout(); router.replace('/login') }}>Log out</button>
         </nav>

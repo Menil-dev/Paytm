@@ -29,13 +29,13 @@ function readableDetail(detail: unknown, fallback: string): string {
   return fallback
 }
 
-export async function customerFetch<T>(path: string, options: { method?: string; body?: unknown; auth?: boolean } = {}): Promise<T> {
+export async function apiCall<T>(path: string, options: { method?: string; body?: unknown; auth?: boolean } = {}): Promise<T> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
   const token = tokenStore.get()
   if (options.auth !== false && token) headers.Authorization = `Bearer ${token}`
   let res: Response
   try {
-    res = await fetch(`${resolveApiBase()}/customer${path}`, {
+    res = await fetch(`${resolveApiBase()}${path}`, {
       method: options.method ?? 'GET',
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
@@ -51,8 +51,10 @@ export async function customerFetch<T>(path: string, options: { method?: string;
   return res.json() as Promise<T>
 }
 
+export const customerFetch = <T,>(path: string, options: { method?: string; body?: unknown; auth?: boolean } = {}) => apiCall<T>(`/customer${path}`, options)
+
 // ---- types -----------------------------------------------------------------
-export interface CustomerPublic { id: string; full_name: string; mobile: string; applicant_type: 'SALARIED' | 'SELF_EMPLOYED' | 'MSME' }
+export interface CustomerPublic { id: string; full_name: string; mobile: string; applicant_type: 'SALARIED' | 'SELF_EMPLOYED' | 'MSME' | 'INVESTOR' }
 export interface SessionResponse { token: string; customer: CustomerPublic }
 export type FactorStatus = 'good' | 'fair' | 'poor'
 export interface Factor { key: string; title: string; status: FactorStatus; text: string; tip: string }

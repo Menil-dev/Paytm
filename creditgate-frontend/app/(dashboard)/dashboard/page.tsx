@@ -7,6 +7,7 @@ import { NotchNav } from '@/components/dashboard/notch-nav'
 import { Header } from '@/components/dashboard/header'
 import { ApplicationDetail } from '@/components/dashboard/application-detail'
 import { ApplicationsTab } from '@/components/dashboard/applications-tab'
+import { MarketplaceAdmin } from '@/components/dashboard/marketplace-admin'
 import { FraudGraphView } from '@/components/dashboard/fraud-graph'
 import { ApplicationsTable } from '@/components/dashboard/applications-table'
 import { TuningAdmin } from '@/components/dashboard/tuning-admin'
@@ -81,6 +82,7 @@ function DashboardInner() {
               <ApplicationsTable segment="msme" title="MSME applications" onSelect={handleSelectApplication} />
             </>
           )}
+          {active === 'market' && <MarketplaceAdmin />}
           {active === 'rules' && <RulesAdmin />}
           {active === 'tuning' && (
             role === 'admin' ? <TuningAdmin /> : (

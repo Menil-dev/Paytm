@@ -494,3 +494,44 @@ class Customer(Base):
     credit_data: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     applicant_id: Mapped[str | None] = mapped_column(String(64), index=True, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
+# ---------------------------------------------------------------------------
+# credit marketplace -- investors fund MSMEs, lenders fund individuals (demo, simulated money)
+# ---------------------------------------------------------------------------
+
+class MarketListing(Base):
+    """
+    an approved loan offered to funders. One listing per application. The public alias hides the borrower's
+    identity; the grade, rate and plain-language points come from the same decision the lender saw.
+    """
+
+    __tablename__ = "market_listings"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    application_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("applications.id"), unique=True, nullable=False)
+    owner_customer_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True, index=True)  # None for staff-listed demo loans
+    applicant_id: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)  # MSME | INDIVIDUAL
+    alias: Mapped[str] = mapped_column(String(120), nullable=False)
+    purpose: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    amount: Mapped[float] = mapped_column(Numeric(14, 2), nullable=False)
+    interest_rate: Mapped[float] = mapped_column(Numeric(6, 2), nullable=False)
+    tenure_months: Mapped[int] = mapped_column(nullable=False)
+    risk_grade: Mapped[str] = mapped_column(String(8), nullable=False)
+    score: Mapped[int | None] = mapped_column(nullable=True)
+    points: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)       # investor-facing strengths and watch-outs
+    fraud_screen: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)  # status + message
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="OPEN")  # OPEN | FUNDED
+    funded_amount: Mapped[float] = mapped_column(Numeric(14, 2), nullable=False, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
+class MarketPledge(Base):
+    __tablename__ = "market_pledges"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    listing_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("market_listings.id"), index=True, nullable=False)
+    investor_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), index=True, nullable=False)
+    amount: Mapped[float] = mapped_column(Numeric(14, 2), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)

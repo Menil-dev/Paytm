@@ -49,6 +49,7 @@ export default function UnderwritingHome() {
             <a href="https://github.com/Menil-dev/Paytm" target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-foreground">Source</a>
           </nav>
           <div className="hidden items-center gap-5 md:flex">
+            <a href="/invest" className="text-sm text-muted-foreground transition-colors hover:text-foreground">Fund loans</a>
             <a href="/login" className="text-sm text-muted-foreground transition-colors hover:text-foreground">Customer login</a>
             <button onClick={openAuth} className="text-sm text-muted-foreground transition-colors hover:text-foreground">Staff log in</button>
             <button onClick={openAuth} className="rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-transform hover:scale-105">Get started</button>
