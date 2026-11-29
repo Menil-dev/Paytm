@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Check, RefreshCw, X } from 'lucide-react'
 import { Notice } from './kit'
-import { CardSkeletons, DemoBanner, Empty, GRADE_COLOR, GradeBadge, KIND_LABEL, Progress, Seg, StatTile, emi, inr } from './market-bits'
+import { CardSkeletons, Empty, GRADE_COLOR, GradeBadge, KIND_LABEL, Progress, Seg, StatTile, emi, inr } from './market-bits'
 import { CustomerApiError } from '@/lib/customer-api'
 import { acceptOffer, getOffers, type Offer, type OffersForBorrower } from '@/lib/market-api'
 
@@ -39,7 +39,6 @@ export function BorrowerMarket() {
   return (
     <>
       <div className="page-heading"><div><h1>Lenders ready to lend</h1><p>People and firms with money to lend, and the interest rate each one asks. Lenders never see your name, and you never see theirs.</p></div></div>
-      <DemoBanner />
 
       <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginBottom: 18 }}>
         <StatTile label="Lenders ready" value={data ? data.offers.length : '…'} sub="with money available now" />

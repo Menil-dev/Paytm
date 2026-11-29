@@ -7,14 +7,6 @@ export const TONE_COLOR: Record<Tone, string> = { good: '#2f9e6f', watch: '#d4a2
 export const GRADE_COLOR: Record<string, string> = { A: '#2f9e6f', B: '#5aa845', C: '#d4a22c', D: '#d9772b', E: '#ee7468' }
 export const inr = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`
 
-export function DemoBanner() {
-  return (
-    <div role="note" style={{ padding: '10px 14px', borderRadius: 10, fontSize: 14, lineHeight: 1.5, background: 'rgba(212,162,44,.10)', border: '1px solid #6b5a2a', color: '#e8d9a8', marginBottom: 18 }}>
-      <strong>Demo marketplace.</strong> Wallets and pledges are simulated, so no real money moves. Peer-to-peer lending in India is regulated (RBI NBFC-P2P rules), and a real launch would need to operate inside that framework.
-    </div>
-  )
-}
-
 export function GradeBadge({ grade, size = 44 }: { grade: string; size?: number }) {
   const c = GRADE_COLOR[grade] ?? '#8b8b8d'
   return <span aria-label={`Risk grade ${grade}`} style={{ width: size, height: size, borderRadius: 12, display: 'inline-grid', placeItems: 'center', fontSize: size * 0.5, fontWeight: 800, color: c, background: `${c}22`, border: `1px solid ${c}` }}>{grade}</span>

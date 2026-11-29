@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation'
 import { RefreshCw } from 'lucide-react'
 import { PublicShell } from '@/components/customer/shell'
 import { Field, Notice, inputStyle } from '@/components/customer/kit'
-import { DemoBanner } from '@/components/customer/market-bits'
 import { CustomerApiError } from '@/lib/customer-api'
 import { useCustomerAuth } from '@/lib/customer-auth'
 import { investorSignup } from '@/lib/market-api'
@@ -33,7 +32,6 @@ export default function InvestPage() {
   return (
     <PublicShell width={560}>
       <div className="page-heading"><div><h1>Fund MSMEs and individuals</h1><p>Create a funder account to browse vetted loans. Every loan shows a risk grade and the reasons behind it.</p></div></div>
-      <DemoBanner />
       <form onSubmit={submit} className="panel bento-navy" style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}>
         {error && <Notice>{error}</Notice>}
         <Field label="Full name"><input value={f.full_name} onChange={(e) => set('full_name', e.target.value)} style={inputStyle} /></Field>

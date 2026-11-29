@@ -6,7 +6,7 @@ import { useParams } from 'next/navigation'
 import { RefreshCw, ShieldCheck } from 'lucide-react'
 import { CustomerShell } from '@/components/customer/shell'
 import { Notice, inputStyle } from '@/components/customer/kit'
-import { DemoBanner, GRADE_COLOR, GradeBadge, Points, Progress, ScreenChip, inr } from '@/components/customer/market-bits'
+import { GRADE_COLOR, GradeBadge, Points, Progress, ScreenChip, inr } from '@/components/customer/market-bits'
 import { CustomerApiError } from '@/lib/customer-api'
 import { useCustomerAuth } from '@/lib/customer-auth'
 import { getListing, pledge, type Listing } from '@/lib/market-api'
@@ -52,7 +52,6 @@ function Body() {
           <div><h1 style={{ margin: 0 }}>{l.alias}</h1><p style={{ margin: '4px 0 0' }}>{l.kind === 'MSME' ? 'Business loan' : 'Personal loan'}{l.purpose ? ` · ${l.purpose.toLowerCase().replace(/_/g, ' ')}` : ''} · <span style={{ color: GRADE_COLOR[l.risk_grade] }}>{l.grade_blurb}</span></p></div>
         </div>
       </div>
-      <DemoBanner />
 
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.3fr) minmax(300px, 1fr)', gap: 20, alignItems: 'start' }}>
         <div style={{ display: 'grid', gap: 14 }}>

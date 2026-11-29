@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { Search } from 'lucide-react'
 import { Notice } from './kit'
-import { CardSkeletons, DemoBanner, Empty, GRADE_COLOR, GradeBadge, Points, Progress, ScreenChip, Seg, StatTile, inr } from './market-bits'
+import { CardSkeletons, Empty, GRADE_COLOR, GradeBadge, Points, Progress, ScreenChip, Seg, StatTile, inr } from './market-bits'
 import { CustomerApiError } from '@/lib/customer-api'
 import { getListings, type Listing, type Wallet } from '@/lib/market-api'
 
@@ -39,7 +39,6 @@ export function FunderMarket() {
   return (
     <>
       <div className="page-heading"><div><h1>Borrower requests</h1><p>Vetted loans waiting for funding. Each shows a risk grade, the reasons behind it and a circular-trading check for businesses. Borrowers appear under an alias, never by name.</p></div></div>
-      <DemoBanner />
 
       <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginBottom: 18 }}>
         <StatTile label="Open requests" value={data ? open.length : '…'} sub={data ? `${open.filter((l) => l.kind === 'MSME').length} businesses · ${open.filter((l) => l.kind === 'INDIVIDUAL').length} individuals` : undefined} />

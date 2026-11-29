@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { CustomerShell } from '@/components/customer/shell'
 import { Field, Grid2, Notice, inputStyle } from '@/components/customer/kit'
-import { DemoBanner, Empty, GRADE_COLOR, KIND_LABEL, Progress, Seg, inr } from '@/components/customer/market-bits'
+import { Empty, GRADE_COLOR, KIND_LABEL, Progress, Seg, inr } from '@/components/customer/market-bits'
 import { CustomerApiError } from '@/lib/customer-api'
 import { createOffer, getMyOffers, withdrawOffer, type Offer, type Wallet } from '@/lib/market-api'
 
@@ -34,7 +34,6 @@ function Body() {
     <>
       <div className="page-heading"><div><h1>My offers</h1><p>Say how much you are ready to lend, at what rate and to whom. Borrowers whose approved loan fits will see your offer, without your name.</p></div>
         {data && <div style={{ textAlign: 'right' }}><div style={{ fontSize: 13, color: 'var(--ink-secondary)' }}>Demo wallet available</div><strong style={{ fontSize: 24 }}>{inr(data.wallet.available)}</strong></div>}</div>
-      <DemoBanner />
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(300px, 1fr) minmax(0, 1.2fr)', gap: 20, alignItems: 'start' }}>
         <form onSubmit={submit} className="panel bento-navy" style={{ padding: 20, display: 'grid', gap: 14 }}>
           <h2 style={{ margin: 0, fontSize: 18 }}>New offer</h2>

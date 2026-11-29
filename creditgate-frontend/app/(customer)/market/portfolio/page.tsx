@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { CustomerShell } from '@/components/customer/shell'
 import { Notice } from '@/components/customer/kit'
-import { DemoBanner, GRADE_COLOR, GradeBadge, inr } from '@/components/customer/market-bits'
+import { GRADE_COLOR, GradeBadge, inr } from '@/components/customer/market-bits'
 import { CustomerApiError } from '@/lib/customer-api'
 import { getPortfolio, type Portfolio } from '@/lib/market-api'
 
@@ -19,7 +19,6 @@ function Body() {
   return (
     <>
       <div className="page-heading"><div><h1>My portfolio</h1><p>What you have pledged, where it is spread, and what it could earn if every loan is repaid.</p></div></div>
-      <DemoBanner />
       <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginBottom: 18 }}>
         {[['Demo wallet available', inr(p.wallet.available)], ['Pledged', inr(p.wallet.pledged)], ['Interest if all repaid', inr(p.interest_if_all_repaid)]].map(([k, v]) => (
           <div key={k} className="panel bento-navy" style={{ padding: 18, minWidth: 220 }}><div style={{ fontSize: 13, color: 'var(--ink-secondary)' }}>{k}</div><strong style={{ fontSize: 26 }}>{v}</strong></div>
