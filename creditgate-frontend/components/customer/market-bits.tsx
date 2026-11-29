@@ -1,5 +1,6 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import type { Listing, Tone } from '@/lib/market-api'
 
 export const TONE_COLOR: Record<Tone, string> = { good: '#2f9e6f', watch: '#d4a22c', risk: '#ee7468' }
@@ -49,3 +50,53 @@ export function Points({ points, limit }: { points: Listing['points']; limit?: n
     </ul>
   )
 }
+
+
+/** monthly payment for a loan (used to show a borrower what taking an offer costs each month) */
+export function emi(principal: number, annualRatePct: number, months: number): number {
+  const r = annualRatePct / 12 / 100
+  return r === 0 ? principal / months : (principal * r * (1 + r) ** months) / ((1 + r) ** months - 1)
+}
+
+export function Seg<T extends string>({ value, options, onChange, label }: { value: T; options: [T, string][]; onChange: (v: T) => void; label: string }) {
+  return (
+    <div role="tablist" aria-label={label} style={{ display: 'inline-flex', background: 'var(--surface-2)', borderRadius: 10, padding: 3, gap: 2 }}>
+      {options.map(([v, l]) => (
+        <button key={v} role="tab" aria-selected={value === v} type="button" onClick={() => onChange(v)}
+          style={{ border: 0, cursor: 'pointer', padding: '8px 16px', borderRadius: 8, fontSize: 15, fontWeight: 600, background: value === v ? 'var(--accent-blue)' : 'transparent', color: value === v ? '#0a0a0b' : 'var(--ink-secondary)' }}>{l}</button>
+      ))}
+    </div>
+  )
+}
+
+export function StatTile({ label, value, sub, accent }: { label: string; value: ReactNode; sub?: ReactNode; accent?: string }) {
+  return (
+    <div className="panel bento-navy" style={{ padding: '16px 18px', minWidth: 190, flex: '1 1 190px' }}>
+      <div style={{ fontSize: 13, color: 'var(--ink-secondary)' }}>{label}</div>
+      <strong style={{ fontSize: 26, letterSpacing: '-.02em', color: accent }}>{value}</strong>
+      {sub && <div style={{ fontSize: 13, color: 'var(--ink-secondary)', marginTop: 2 }}>{sub}</div>}
+    </div>
+  )
+}
+
+export function CardSkeletons({ n = 4 }: { n?: number }) {
+  return (
+    <div aria-busy="true" aria-label="Loading" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(330px, 1fr))', gap: 14 }}>
+      {Array.from({ length: n }).map((_, i) => (
+        <div key={i} className="panel bento-navy" style={{ padding: 18, height: 230, opacity: 0.5, animation: 'mk-pulse 1.4s ease-in-out infinite' }} />
+      ))}
+      <style>{'@keyframes mk-pulse { 0%,100% { opacity:.35 } 50% { opacity:.6 } } @media (prefers-reduced-motion: reduce) { [aria-busy=true] > div { animation: none !important } }'}</style>
+    </div>
+  )
+}
+
+export function Empty({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <div className="panel bento-navy" style={{ padding: '34px 22px', textAlign: 'center' }}>
+      <strong style={{ fontSize: 17, display: 'block', marginBottom: 6 }}>{title}</strong>
+      <div style={{ fontSize: 15, color: 'var(--ink-secondary)', lineHeight: 1.5 }}>{children}</div>
+    </div>
+  )
+}
+
+export const KIND_LABEL: Record<string, string> = { ANY: 'Businesses and individuals', MSME: 'Businesses only', INDIVIDUAL: 'Individuals only' }

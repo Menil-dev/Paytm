@@ -32,11 +32,11 @@ export function MarketCard({ applicationId }: { applicationId: string }) {
           <p style={{ margin: '0 0 10px', fontSize: 15, color: 'var(--ink-secondary)' }}>Your loan is on the marketplace. Funders see your risk grade and reasons, not your name.</p>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14, marginBottom: 6 }}><strong>{listing.funded_pct}% funded</strong><span style={{ color: 'var(--ink-secondary)' }}>{inr(listing.funded_amount)} of {inr(listing.amount)}</span></div>
           <Progress pct={listing.funded_pct} />
-          <div style={{ marginTop: 12 }}><Link href={`/market/${listing.id}`} className="ghost-button" style={{ textDecoration: 'none', display: 'inline-flex' }}>View my listing</Link></div>
+          <div style={{ marginTop: 12 }}><Link href="/market" className="ghost-button" style={{ textDecoration: 'none', display: 'inline-flex' }}>See lenders ready to lend</Link></div>
         </>
       ) : (
         <>
-          <p style={{ margin: '0 0 12px', fontSize: 15, lineHeight: 1.5, color: 'var(--ink-secondary)' }}>Instead of waiting for one lender, you can offer this approved loan to people on the marketplace. It is shown with your risk grade and the reasons behind it, without your name. Businesses first pass a circular-trading check. This is a demo, so no real money moves.</p>
+          <p style={{ margin: '0 0 12px', fontSize: 15, lineHeight: 1.5, color: 'var(--ink-secondary)' }}>Instead of waiting for one lender, you can offer this approved loan to people on the marketplace. It is shown to lenders with your risk grade and the reasons behind it, without your name. You can also pick a lender directly on the Lenders page. Businesses first pass a circular-trading check. This is a demo, so no real money moves.</p>
           {error && <div style={{ marginBottom: 10 }}><Notice>{error}</Notice></div>}
           <button type="button" className="primary-button" onClick={raise} disabled={busy}>{busy && <RefreshCw className="spin" />} Raise from funders</button>
         </>

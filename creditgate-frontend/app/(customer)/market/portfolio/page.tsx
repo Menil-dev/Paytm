@@ -45,7 +45,7 @@ function Body() {
           {p.pledges.map((x) => (
             <Link key={x.pledge_id} href={`/market/${x.listing_id}`} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 20px', borderTop: '1px solid var(--border-soft)', color: 'inherit', textDecoration: 'none', flexWrap: 'wrap' }}>
               <GradeBadge grade={x.risk_grade} size={38} />
-              <div style={{ flex: 1, minWidth: 200 }}><strong style={{ fontSize: 15 }}>{x.alias}</strong><div style={{ fontSize: 13, color: 'var(--ink-secondary)' }}>{x.interest_rate}% · {x.tenure_months} months · {x.funded_pct}% funded{x.listing_status === 'FUNDED' ? ' · fully funded' : ''}</div></div>
+              <div style={{ flex: 1, minWidth: 200 }}><strong style={{ fontSize: 15 }}>{x.alias}</strong><div style={{ fontSize: 13, color: 'var(--ink-secondary)' }}>{x.interest_rate}% · {x.tenure_months} months · {x.funded_pct}% funded{x.listing_status === 'FUNDED' ? ' · fully funded' : ''}{x.via_offer ? ' · lent through your offer' : ''}</div></div>
               <div style={{ textAlign: 'right' }}><strong style={{ fontSize: 17 }}>{inr(x.amount)}</strong><div style={{ fontSize: 13, color: 'var(--ink-secondary)' }}>earns about {inr(x.interest_if_repaid)}</div></div>
             </Link>
           ))}

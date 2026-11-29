@@ -79,3 +79,24 @@ print(f"\nREFUSED BY THE MARKETPLACE ({len(blocked)})")
 for n, why in blocked: print(f"  {n:20} {why}")
 print(f"\nNOT APPROVED, so never eligible ({len(declined)})")
 for n, o in declined: print(f"  {n:20} {o}")
+
+# ---------------------------------------------------------------------------------------------
+# the lender side: demo lenders with offers at different rates and criteria (borrowers see these)
+# ---------------------------------------------------------------------------------------------
+LENDERS = [  # mobile, name, PAN, funder type, then the offer
+    ("9000000101", "Demo Lender One",   "ABCPL1001A", "HNI",           dict(amount=800_000, interest_rate=10.90, min_tenure_months=12, max_tenure_months=48, borrower_kind="ANY",        min_grade="B")),
+    ("9000000102", "Demo Lender Two",   "ABCPL1002B", "INDIVIDUAL",    dict(amount=300_000, interest_rate=11.40, min_tenure_months=6,  max_tenure_months=24, borrower_kind="ANY",        min_grade="C")),
+    ("9000000103", "Demo Lender Three", "ABCPL1003C", "FAMILY_OFFICE", dict(amount=900_000, interest_rate=10.25, min_tenure_months=24, max_tenure_months=60, borrower_kind="MSME",       min_grade="A")),
+    ("9000000104", "Demo Lender Four",  "ABCPL1004D", "INDIVIDUAL",    dict(amount=200_000, interest_rate=12.50, min_tenure_months=6,  max_tenure_months=36, borrower_kind="INDIVIDUAL", min_grade="D")),
+    ("9000000105", "Demo Lender Five",  "ABCPL1005E", "HNI",           dict(amount=600_000, interest_rate=11.00, min_tenure_months=12, max_tenure_months=60, borrower_kind="INDIVIDUAL", min_grade="B")),
+]
+PW = "Lender@12345"   # demo-only password for the demo lenders
+made = 0
+for mobile, name, pan, ftype, offer in LENDERS:
+    r = c.post("/market/investor-signup", json={"mobile": mobile, "password": PW, "full_name": name, "pan": pan, "funder_type": ftype, "accept_risk": True})
+    token = r.json()["token"] if r.status_code == 201 else c.post("/customer/login", json={"mobile": mobile, "password": PW}).json()["token"]
+    h = {"Authorization": f"Bearer {token}"}
+    if c.get("/market/offers/mine", headers=h).json()["offers"]:
+        continue
+    r = c.post("/market/offers", json=offer, headers=h); r.raise_for_status(); made += 1
+print(f"\nLENDER OFFERS: created {made} (demo lenders {LENDERS[0][0]} to {LENDERS[-1][0]}, password {PW})")

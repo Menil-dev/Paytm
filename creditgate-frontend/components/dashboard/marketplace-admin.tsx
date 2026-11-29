@@ -24,7 +24,7 @@ export function MarketplaceAdmin() {
       <div className="page-heading"><div><h1>Credit marketplace</h1><p>Approved loans offered to funders, and the loans the circular-trading screen kept off. {d.note}</p></div></div>
 
       <div className="metric-grid" style={{ gridTemplateColumns: 'repeat(4, 1fr)', marginBottom: 14 }}>
-        {[['Listings', `${t.listings}`, `${t.open} open · ${t.funded} funded`], ['Amount listed', inr(t.amount_listed), ''], ['Pledged by funders', inr(t.amount_pledged), t.amount_listed ? `${Math.round((t.amount_pledged / t.amount_listed) * 100)}% of listed` : ''], ['Kept off by the fraud screen', `${t.screened_out}`, 'approved but refused']].map(([k, v, sub]) => (
+        {[['Borrower requests', `${t.listings}`, `${t.open} open · ${t.funded} funded`], ['Lender offers', `${d.offers.open}`, d.offers.lowest_rate != null ? `${inr(d.offers.available)} ready · from ${d.offers.lowest_rate}%` : 'none open'], ['Pledged by funders', inr(t.amount_pledged), t.amount_listed ? `${Math.round((t.amount_pledged / t.amount_listed) * 100)}% of ${inr(t.amount_listed)} listed` : ''], ['Kept off by the fraud screen', `${t.screened_out}`, 'approved but refused']].map(([k, v, sub]) => (
           <div className="metric-card" key={k} style={{ minHeight: 0 }}><div className="metric-head"><span>{k}</span></div><strong style={{ fontSize: 26 }}>{v}</strong>{sub && <div style={{ fontSize: 13, marginTop: 4 }}>{sub}</div>}</div>
         ))}
       </div>

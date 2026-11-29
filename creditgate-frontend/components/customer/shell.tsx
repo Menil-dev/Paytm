@@ -28,13 +28,14 @@ export function CustomerShell({ children, width = 980 }: { children: ReactNode; 
         </Link>
         <nav style={{ display: 'flex', alignItems: 'center', gap: 22 }}>
           {isFunder ? (<>
-            {link('/market', 'Marketplace')}
+            {link('/market', 'Loan requests')}
+            {link('/market/offers', 'My offers')}
             {link('/market/portfolio', 'My portfolio')}
           </>) : (<>
             {link('/account', 'My credit score')}
             {link('/account/simulate', 'What if?')}
             {link('/account/apply', 'Apply for a loan')}
-            {link('/market', 'Marketplace')}
+            {link('/market', 'Lenders')}
           </>)}
           {customer && <span style={{ fontSize: 15, opacity: 0.8 }}>{customer.full_name}</span>}
           <button className="ghost-button" type="button" onClick={() => { logout(); router.replace('/login') }}>Log out</button>

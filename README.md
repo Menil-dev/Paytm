@@ -25,10 +25,11 @@ A two-sided marketplace where **people with money fund MSMEs and lend to individ
 
 - **Only approved loans get listed.** A loan reaches the marketplace only after the same rules and risk model approved it. Listings are built from real decisions, not hand-written.
 - **MSMEs are screened for circular trading first.** An approved business in a detected ring, or acting as a shell hub, is refused a listing. In the demo, the firm that looks best on paper (grade A) is kept off the marketplace for this reason, and staff see it under "Approved, but kept off the marketplace".
-- **Funders see risk, not identity.** Each loan shows a grade A to E, plain-language strengths and watch-outs, the rate and the term, under a public alias.
-- **Funders** create a funder account, browse and filter loans, fund a loan from a demo wallet (₹10 lakh to start), and track a portfolio by grade with the interest it would earn if repaid.
-- **Borrowers** with an approved loan can raise it from funders and watch it fill.
-- **Staff** get a Marketplace tab: listings, funding, and the loans the fraud screen refused.
+- **Each side sees only the other side.** Lenders see borrower requests, and borrowers see lenders who are ready to lend. A borrower account cannot see other borrowers, and a lender account cannot see other lenders' offers. The API enforces this, not just the screens.
+- **Lenders see risk, not identity.** Each request shows a grade A to E, plain-language strengths and watch-outs, the rate and the term, under a public alias. Lenders also appear to borrowers only by alias and type.
+- **Lenders** create a funder account, browse and filter borrower requests, fund them from a demo wallet (₹10 lakh to start), publish **offers** (amount, rate, terms, borrower type, lowest grade they accept), and track a portfolio by grade.
+- **Borrowers** see lenders ready to lend, sorted by rate, with the ones that fit their own approved loan marked. They can take an offer (the loan is funded from it at the lender's rate), or raise the loan from lenders instead.
+- **Staff** get a Marketplace tab: requests, lender offers and rates, funding, and the loans the fraud screen refused.
 
 Not built: real money, escrow, repayment collection and distribution, funder KYC, and a secondary market. Peer-to-peer lending is regulated in India (the RBI's NBFC-P2P rules), so a real launch needs a licensed platform and those controls. Fill the demo marketplace with `python scripts/seed_marketplace.py`.
 

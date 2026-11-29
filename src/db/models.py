@@ -527,6 +527,24 @@ class MarketListing(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
 
 
+class MarketOffer(Base):
+    """a lender saying "I am ready to lend": how much, at what rate, for what kind of borrower. Borrowers see these (never the lender's name)."""
+
+    __tablename__ = "market_offers"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    owner_customer_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), index=True, nullable=False)
+    amount: Mapped[float] = mapped_column(Numeric(14, 2), nullable=False)       # total the lender put up
+    remaining: Mapped[float] = mapped_column(Numeric(14, 2), nullable=False)    # still available to lend
+    interest_rate: Mapped[float] = mapped_column(Numeric(6, 2), nullable=False)
+    min_tenure_months: Mapped[int] = mapped_column(nullable=False, default=6)
+    max_tenure_months: Mapped[int] = mapped_column(nullable=False, default=60)
+    borrower_kind: Mapped[str] = mapped_column(String(16), nullable=False, default="ANY")  # ANY | MSME | INDIVIDUAL
+    min_grade: Mapped[str] = mapped_column(String(2), nullable=False, default="C")           # lends to this grade or better
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="OPEN")          # OPEN | FILLED | WITHDRAWN
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
 class MarketPledge(Base):
     __tablename__ = "market_pledges"
 
@@ -534,4 +552,6 @@ class MarketPledge(Base):
     listing_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("market_listings.id"), index=True, nullable=False)
     investor_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), index=True, nullable=False)
     amount: Mapped[float] = mapped_column(Numeric(14, 2), nullable=False)
+    interest_rate: Mapped[float | None] = mapped_column(Numeric(6, 2), nullable=True)   # the rate this pledge earns; None = the listing's rate
+    offer_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)  # set when a borrower took a lender's offer
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)

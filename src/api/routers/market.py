@@ -29,7 +29,7 @@ from src.api.deps import get_dataset, get_db
 from src.api.routers.customer import SessionResponse, _application_summary, _emi, _public, current_customer
 from src.api.routers.fraud import firm_info, screen_firm
 from src.customer.auth import hash_password, issue_token
-from src.db.models import Application, ApplicantType, Customer, Decision, MarketListing, MarketPledge
+from src.db.models import Application, ApplicantType, Customer, Decision, MarketListing, MarketOffer, MarketPledge
 
 router = APIRouter(prefix="/market", tags=["marketplace"])
 
@@ -101,7 +101,9 @@ def _listing_dict(l: MarketListing, viewer_pledged: float | None = None, names: 
 
 def _wallet(db: Session, investor_id) -> dict:
     pledged = float(db.execute(select(func.coalesce(func.sum(MarketPledge.amount), 0)).where(MarketPledge.investor_id == investor_id)).scalar() or 0)
-    return {"starting_balance": DEMO_WALLET, "pledged": pledged, "available": DEMO_WALLET - pledged, "simulated": True}
+    # what the lender has put up in open offers is set aside until a borrower takes it or it is withdrawn
+    offered = float(db.execute(select(func.coalesce(func.sum(MarketOffer.remaining), 0)).where(MarketOffer.owner_customer_id == investor_id, MarketOffer.status == "OPEN")).scalar() or 0)
+    return {"starting_balance": DEMO_WALLET, "pledged": pledged, "offered": offered, "available": DEMO_WALLET - pledged - offered, "simulated": True}
 
 
 def create_listing(db: Session, application: Application, owner_customer_id, purpose: str | None, dataset: ApplicantDataset) -> MarketListing:
@@ -187,9 +189,15 @@ def investor_signup(req: InvestorSignup, db: Session = Depends(get_db)) -> Sessi
     return SessionResponse(token=issue_token(str(c.id)), customer=_public(c))
 
 
+def _require_funder(customer: Customer, what: str = "loan requests") -> None:
+    if customer.applicant_type != "INVESTOR":
+        raise HTTPException(status_code=403, detail=f"Borrower accounts do not see other borrowers' {what}. You see lenders who are ready to lend instead.")
+
+
 @router.get("/listings")
 def listings(kind: str | None = Query(default=None, pattern="^(MSME|INDIVIDUAL)$"), grade: str | None = None, include_funded: bool = False,
              customer: Customer = Depends(current_customer), db: Session = Depends(get_db)) -> dict:
+    _require_funder(customer)
     stmt = select(MarketListing).order_by(MarketListing.created_at.desc())
     if kind: stmt = stmt.where(MarketListing.kind == kind)
     if grade: stmt = stmt.where(MarketListing.risk_grade == grade.upper())
@@ -204,6 +212,8 @@ def listing_detail(listing_id: uuid.UUID, customer: Customer = Depends(current_c
     l = db.get(MarketListing, listing_id)
     if l is None:
         raise HTTPException(status_code=404, detail="listing not found")
+    if customer.applicant_type != "INVESTOR" and l.owner_customer_id != customer.id:
+        _require_funder(customer)  # a borrower may open only their own listing
     mine = float(db.execute(select(func.coalesce(func.sum(MarketPledge.amount), 0)).where(MarketPledge.listing_id == l.id, MarketPledge.investor_id == customer.id)).scalar() or 0)
     n = db.execute(select(func.count(func.distinct(MarketPledge.investor_id))).where(MarketPledge.listing_id == l.id)).scalar() or 0
     out = _listing_dict(l, mine)
@@ -248,17 +258,171 @@ def portfolio(customer: Customer = Depends(current_customer), db: Session = Depe
                       .where(MarketPledge.investor_id == customer.id).order_by(MarketPledge.created_at.desc())).all()
     items, total_return = [], 0.0
     for p, l in rows:
-        emi = _emi(float(l.amount), float(l.interest_rate), l.tenure_months)
+        rate = float(p.interest_rate) if p.interest_rate is not None else float(l.interest_rate)
+        emi = _emi(float(l.amount), rate, l.tenure_months)
         interest = (float(p.amount) / float(l.amount)) * (emi * l.tenure_months - float(l.amount))
         total_return += interest
-        items.append({"pledge_id": str(p.id), "listing_id": str(l.id), "alias": l.alias, "kind": l.kind, "risk_grade": l.risk_grade,
-                      "amount": float(p.amount), "interest_rate": float(l.interest_rate), "tenure_months": l.tenure_months,
+        items.append({"pledge_id": str(p.id), "listing_id": str(l.id), "alias": l.alias, "kind": l.kind, "risk_grade": l.risk_grade, "via_offer": p.offer_id is not None,
+                      "amount": float(p.amount), "interest_rate": rate, "tenure_months": l.tenure_months,
                       "interest_if_repaid": round(interest), "listing_status": l.status, "funded_pct": round(float(l.funded_amount) / float(l.amount) * 100),
                       "pledged_at": p.created_at})
     by_grade: dict[str, float] = {}
     for i in items: by_grade[i["risk_grade"]] = by_grade.get(i["risk_grade"], 0) + i["amount"]
     return {"wallet": _wallet(db, customer.id), "pledges": items, "interest_if_all_repaid": round(total_return), "by_grade": by_grade}
 
+
+
+# ----------------------------------------------------------------------------------------------
+# lender offers: "I am ready to lend" -- what borrowers see
+# ----------------------------------------------------------------------------------------------
+
+_GRADES = "ABCDE"
+_FUNDER_LABEL = {"INDIVIDUAL": "Individual lender", "HNI": "High-net-worth lender", "FAMILY_OFFICE": "Family office"}
+
+
+def _offer_dict(o: MarketOffer, funder_type: str | None = None) -> dict:
+    return {
+        "id": str(o.id), "alias": f"{_FUNDER_LABEL.get(funder_type or '', 'Lender')} \u00b7 #{str(o.id)[:4].upper()}",
+        "amount": float(o.amount), "remaining": float(o.remaining), "interest_rate": float(o.interest_rate),
+        "min_tenure_months": o.min_tenure_months, "max_tenure_months": o.max_tenure_months,
+        "borrower_kind": o.borrower_kind, "min_grade": o.min_grade, "accepts": list(_GRADES[: _GRADES.index(o.min_grade) + 1]),
+        "status": o.status, "created_at": o.created_at,
+    }
+
+
+def _my_loan(db: Session, customer: Customer) -> dict | None:
+    """the borrower's newest approved loan and how much of it is still unfunded (None if they have none)"""
+    if not customer.applicant_id:
+        return None
+    apps = db.execute(select(Application).where(Application.applicant_id == customer.applicant_id).order_by(Application.submitted_at.desc())).scalars().all()
+    for a in apps:
+        s = _application_summary(db, a)
+        if s["status"] != "APPROVED" or not s["offer"]:
+            continue
+        d = db.execute(select(Decision).where(Decision.application_id == a.id, Decision.is_current.is_(True))).scalars().first()
+        l = db.execute(select(MarketListing).where(MarketListing.application_id == a.id)).scalars().first()
+        amount = float(l.amount) if l else s["offer"]["amount"]
+        return {"application_id": str(a.id), "amount": amount, "remaining": float(l.amount) - float(l.funded_amount) if l else amount,
+                "tenure_months": s["offer"]["tenure_months"], "risk_grade": (d.risk_grade if d else None) or "C",
+                "kind": "MSME" if a.applicant_type in (ApplicantType.MSME, ApplicantType.CORPORATE) else "INDIVIDUAL",
+                "listed": l is not None, "listing_id": str(l.id) if l else None, "asking_rate": s["offer"]["interest_rate"]}
+    return None
+
+
+def _match(o: MarketOffer, loan: dict | None) -> dict:
+    if loan is None:
+        return {"ok": False, "reason": "You need an approved loan before you can take an offer."}
+    if loan["remaining"] < 0.5:
+        return {"ok": False, "reason": "Your loan is already fully funded."}
+    if o.borrower_kind not in ("ANY", loan["kind"]):
+        return {"ok": False, "reason": f"This lender only lends to {'businesses' if o.borrower_kind == 'MSME' else 'individuals'}."}
+    if _GRADES.index(loan["risk_grade"]) > _GRADES.index(o.min_grade):
+        return {"ok": False, "reason": f"This lender needs a risk grade of {o.min_grade} or better. Yours is {loan['risk_grade']}."}
+    if not (o.min_tenure_months <= loan["tenure_months"] <= o.max_tenure_months):
+        return {"ok": False, "reason": f"This lender offers {o.min_tenure_months} to {o.max_tenure_months} months. Your loan is {loan['tenure_months']}."}
+    fill = min(float(o.remaining), loan["remaining"])
+    if fill < min(MIN_PLEDGE, loan["remaining"]):
+        return {"ok": False, "reason": "This lender has too little left to lend."}
+    return {"ok": True, "would_fund": round(fill, 2)}
+
+
+class OfferRequest(BaseModel):
+    amount: float = Field(ge=10_000)
+    interest_rate: float = Field(ge=6, le=30)
+    min_tenure_months: int = Field(ge=3, le=84)
+    max_tenure_months: int = Field(ge=3, le=84)
+    borrower_kind: str = Field(pattern="^(ANY|MSME|INDIVIDUAL)$")
+    min_grade: str = Field(pattern="^[A-E]$")
+
+
+@router.post("/offers", status_code=201)
+def create_offer(req: OfferRequest, customer: Customer = Depends(current_customer), db: Session = Depends(get_db)) -> dict:
+    if customer.applicant_type != "INVESTOR":
+        raise HTTPException(status_code=403, detail="only funder accounts can offer to lend")
+    if req.max_tenure_months < req.min_tenure_months:
+        raise HTTPException(status_code=422, detail="the longest term must not be shorter than the shortest")
+    if req.amount > _wallet(db, customer.id)["available"] + 0.001:
+        raise HTTPException(status_code=422, detail=f"you have \u20b9{_wallet(db, customer.id)['available']:,.0f} available in your demo wallet")
+    o = MarketOffer(owner_customer_id=customer.id, amount=req.amount, remaining=req.amount, interest_rate=req.interest_rate,
+                    min_tenure_months=req.min_tenure_months, max_tenure_months=req.max_tenure_months,
+                    borrower_kind=req.borrower_kind, min_grade=req.min_grade, status="OPEN")
+    db.add(o)
+    db.flush()
+    return {"offer": _offer_dict(o, (customer.profile or {}).get("funder_type")), "wallet": _wallet(db, customer.id)}
+
+
+@router.get("/offers/mine")
+def my_offers(customer: Customer = Depends(current_customer), db: Session = Depends(get_db)) -> dict:
+    _require_funder(customer, "offers")
+    rows = db.execute(select(MarketOffer).where(MarketOffer.owner_customer_id == customer.id).order_by(MarketOffer.created_at.desc())).scalars().all()
+    ft = (customer.profile or {}).get("funder_type")
+    out = []
+    for o in rows:
+        taken = db.execute(select(func.count(), func.coalesce(func.sum(MarketPledge.amount), 0)).where(MarketPledge.offer_id == o.id)).one()
+        out.append({**_offer_dict(o, ft), "borrowers_matched": taken[0], "lent": float(taken[1])})
+    return {"offers": out, "wallet": _wallet(db, customer.id)}
+
+
+@router.post("/offers/{offer_id}/withdraw")
+def withdraw_offer(offer_id: uuid.UUID, customer: Customer = Depends(current_customer), db: Session = Depends(get_db)) -> dict:
+    o = db.execute(select(MarketOffer).where(MarketOffer.id == offer_id).with_for_update()).scalars().first()
+    if o is None or o.owner_customer_id != customer.id:
+        raise HTTPException(status_code=404, detail="offer not found")
+    if o.status == "OPEN":
+        o.status = "WITHDRAWN"
+    return {"offer": _offer_dict(o, (customer.profile or {}).get("funder_type")), "wallet": _wallet(db, customer.id)}
+
+
+@router.get("/offers")
+def lenders_ready(sort: str = Query(default="rate", pattern="^(rate|amount|newest)$"), customer: Customer = Depends(current_customer),
+                  db: Session = Depends(get_db)) -> dict:
+    """what a BORROWER sees: lenders ready to lend, their rate and terms, and whether each fits the borrower's own approved loan"""
+    if customer.applicant_type == "INVESTOR":
+        raise HTTPException(status_code=403, detail="Lender accounts see borrower requests. Use 'My offers' to manage what you offer.")
+    loan = _my_loan(db, customer)
+    rows = db.execute(select(MarketOffer).where(MarketOffer.status == "OPEN", MarketOffer.remaining > 0)).scalars().all()
+    types = {c.id: (c.profile or {}).get("funder_type") for c in db.execute(select(Customer).where(Customer.id.in_({o.owner_customer_id for o in rows}))).scalars()} if rows else {}
+    items = [{**_offer_dict(o, types.get(o.owner_customer_id)), "match": _match(o, loan)} for o in rows]
+    key = {"rate": lambda x: x["interest_rate"], "amount": lambda x: -x["remaining"], "newest": lambda x: x["created_at"]}[sort]
+    items.sort(key=key, reverse=(sort == "newest"))
+    return {"offers": items, "my_loan": loan, "lowest_rate": min((i["interest_rate"] for i in items), default=None), "total_available": sum(i["remaining"] for i in items)}
+
+
+class AcceptRequest(BaseModel):
+    application_id: uuid.UUID
+
+
+@router.post("/offers/{offer_id}/accept", status_code=201)
+def accept_offer(offer_id: uuid.UUID, req: AcceptRequest, customer: Customer = Depends(current_customer), db: Session = Depends(get_db),
+                 dataset: ApplicantDataset = Depends(get_dataset)) -> dict:
+    """a borrower takes a lender's offer: their approved loan is listed (if it is not already) and funded from the offer at the offer's rate"""
+    if customer.applicant_type == "INVESTOR":
+        raise HTTPException(status_code=403, detail="only borrowers can take an offer")
+    app_row = db.get(Application, req.application_id)
+    if app_row is None or app_row.applicant_id != customer.applicant_id:
+        raise HTTPException(status_code=404, detail="application not found")
+    listing = db.execute(select(MarketListing).where(MarketListing.application_id == app_row.id)).scalars().first()
+    if listing is None:
+        listing = create_listing(db, app_row, customer.id, None, dataset)  # applies the same approval and fraud-screen rules
+    listing = db.execute(select(MarketListing).where(MarketListing.id == listing.id).with_for_update()).scalars().first()
+    o = db.execute(select(MarketOffer).where(MarketOffer.id == offer_id).with_for_update()).scalars().first()
+    if o is None or o.status != "OPEN":
+        raise HTTPException(status_code=409, detail="this offer is no longer available")
+    loan = {"kind": listing.kind, "risk_grade": listing.risk_grade, "tenure_months": listing.tenure_months,
+            "remaining": float(listing.amount) - float(listing.funded_amount)}
+    m = _match(o, loan)
+    if not m["ok"]:
+        raise HTTPException(status_code=422, detail=m["reason"])
+    fill = m["would_fund"]
+    db.add(MarketPledge(listing_id=listing.id, investor_id=o.owner_customer_id, amount=fill, interest_rate=float(o.interest_rate), offer_id=o.id))
+    o.remaining = float(o.remaining) - fill
+    if float(o.remaining) < 0.5:
+        o.remaining, o.status = 0, "FILLED"
+    listing.funded_amount = float(listing.funded_amount) + fill
+    if float(listing.amount) - float(listing.funded_amount) < 0.5:
+        listing.status = "FUNDED"
+    db.flush()
+    return {"funded": fill, "interest_rate": float(o.interest_rate), "listing": _listing_dict(listing), "offer": _offer_dict(o)}
 
 # ----------------------------------------------------------------------------------------------
 # borrowers
@@ -306,11 +470,15 @@ def overview(db: Session = Depends(get_db), dataset: ApplicantDataset = Depends(
             d = db.execute(select(Decision).where(Decision.application_id == a.id, Decision.is_current.is_(True))).scalars().first()
             screened_out.append({"application_id": str(a.id), "borrower_name": names.get(a.applicant_id) or a.applicant_id, "amount": s["offer"]["amount"] if s["offer"] else None,
                                  "risk_grade": d.risk_grade if d else None, "reason": screen["message"], "evidence": screen.get("evidence", [])})
+    open_offers = db.execute(select(MarketOffer).where(MarketOffer.status == "OPEN", MarketOffer.remaining > 0)).scalars().all()
     total = sum(float(l.amount) for l in ls); funded = sum(float(l.funded_amount) for l in ls)
     return {
         "totals": {"listings": len(ls), "open": sum(1 for l in ls if l.status == "OPEN"), "funded": sum(1 for l in ls if l.status == "FUNDED"),
                    "amount_listed": total, "amount_pledged": funded, "screened_out": len(screened_out)},
         "listings": [_listing_dict(l, None, names) for l in ls],
+        "offers": {"open": len(open_offers), "available": sum(float(o.remaining) for o in open_offers),
+                   "lowest_rate": min((float(o.interest_rate) for o in open_offers), default=None),
+                   "average_rate": (sum(float(o.interest_rate) * float(o.remaining) for o in open_offers) / sum(float(o.remaining) for o in open_offers)) if open_offers else None},
         "screened_out": screened_out,
         "note": "Demo marketplace: wallets and pledges are simulated, no money moves.",
     }
