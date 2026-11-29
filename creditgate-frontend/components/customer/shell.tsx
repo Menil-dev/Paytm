@@ -12,9 +12,11 @@ export function CustomerShell({ children, width = 980 }: { children: ReactNode; 
   const path = usePathname()
 
   const isFunder = customer?.applicant_type === 'INVESTOR'
+  const isInsurer = customer?.applicant_type === 'INSURER'
   useEffect(() => { if (ready && !customer) router.replace('/login') }, [ready, customer, router])
   // funder accounts have no credit profile, so their home is the marketplace
   useEffect(() => { if (isFunder && path.startsWith('/account')) router.replace('/market') }, [isFunder, path, router])
+  useEffect(() => { if (isInsurer && !path.startsWith('/insurer')) router.replace('/insurer') }, [isInsurer, path, router])
 
   const link = (href: string, label: string) => (
     <Link href={href} style={{ color: 'inherit', textDecoration: 'none', fontSize: 15, opacity: path === href ? 1 : 0.65, fontWeight: path === href ? 700 : 500 }}>{label}</Link>
@@ -36,6 +38,7 @@ export function CustomerShell({ children, width = 980 }: { children: ReactNode; 
             {link('/account/simulate', 'What if?')}
             {link('/account/apply', 'Apply for a loan')}
             {link('/market', 'Lenders')}
+            {link('/insurance', 'Insurance')}
           </>)}
           {customer && <span style={{ fontSize: 15, opacity: 0.8 }}>{customer.full_name}</span>}
           <button className="ghost-button" type="button" onClick={() => { logout(); router.replace('/login') }}>Log out</button>

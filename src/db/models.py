@@ -54,10 +54,11 @@ from __future__ import annotations
 
 import enum
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from sqlalchemy import (
     Boolean,
+    Date,
     DateTime,
     Enum,
     ForeignKey,
@@ -555,3 +556,77 @@ class MarketPledge(Base):
     interest_rate: Mapped[float | None] = mapped_column(Numeric(6, 2), nullable=True)   # the rate this pledge earns; None = the listing's rate
     offer_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)  # set when a borrower took a lender's offer
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
+# ---------------------------------------------------------------------------
+# insurance -- insurers list plans, customers reach out with explicit consent, insurers track premiums
+# ---------------------------------------------------------------------------
+
+class InsurancePlan(Base):
+    __tablename__ = "insurance_plans"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    insurer_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), index=True, nullable=False)  # customers.id of the insurer account
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    category: Mapped[str] = mapped_column(String(24), nullable=False)  # HEALTH | LIFE | CREDIT_LIFE | MOTOR | BUSINESS
+    description: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    monthly_premium: Mapped[float] = mapped_column(Numeric(12, 2), nullable=False)
+    cover_amount: Mapped[float] = mapped_column(Numeric(14, 2), nullable=False)
+    term_months: Mapped[int] = mapped_column(nullable=False)
+    min_age: Mapped[int] = mapped_column(nullable=False, default=18)
+    max_age: Mapped[int] = mapped_column(nullable=False, default=65)
+    eligible: Mapped[str] = mapped_column(String(16), nullable=False, default="ANY")  # ANY | MSME | INDIVIDUAL
+    min_score: Mapped[int | None] = mapped_column(nullable=True)
+    grace_days: Mapped[int] = mapped_column(nullable=False, default=7)  # days after the due date before a premium counts as missed
+    status: Mapped[str] = mapped_column(String(12), nullable=False, default="ACTIVE")  # ACTIVE | ARCHIVED
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
+class InsurancePolicy(Base):
+    """a customer's request for a plan, and the policy it becomes. consent + the exact data shared are stored with it."""
+
+    __tablename__ = "insurance_policies"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    plan_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("insurance_plans.id"), nullable=False, index=True)
+    insurer_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), index=True, nullable=False)
+    customer_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), index=True, nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="REQUESTED")  # REQUESTED | ACTIVE | DECLINED | WITHDRAWN | ENDED
+    shared_data: Mapped[dict] = mapped_column(JSONB, nullable=False)   # exactly what the insurer was sent
+    consent: Mapped[dict] = mapped_column(JSONB, nullable=False)       # what the customer agreed to, the wording, and when
+    insurer_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    start_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class InsuranceInstallment(Base):
+    __tablename__ = "insurance_installments"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    policy_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("insurance_policies.id"), nullable=False, index=True)
+    number: Mapped[int] = mapped_column(nullable=False)
+    due_date: Mapped[date] = mapped_column(Date, nullable=False)
+    amount: Mapped[float] = mapped_column(Numeric(12, 2), nullable=False)
+    status: Mapped[str] = mapped_column(String(12), nullable=False, default="UNPAID")  # UNPAID | PAID | REPORTED
+    paid_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    paid_via: Mapped[str | None] = mapped_column(String(16), nullable=True)  # CUSTOMER | INSURER (recorded offline)
+
+
+class CreditEvent(Base):
+    """something a third party reported that moves a customer's credit score (today: an insurer reporting a missed premium)"""
+
+    __tablename__ = "credit_events"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    customer_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), index=True, nullable=False)
+    source_insurer_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), index=True, nullable=False)
+    installment_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("insurance_installments.id"), unique=True, nullable=False)
+    kind: Mapped[str] = mapped_column(String(24), nullable=False, default="MISSED_PREMIUM")
+    points: Mapped[int] = mapped_column(nullable=False)          # negative = lowers the score, at the time of reporting
+    status: Mapped[str] = mapped_column(String(12), nullable=False, default="ACTIVE")  # ACTIVE | DISPUTED | WITHDRAWN
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    dispute_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    resolution_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

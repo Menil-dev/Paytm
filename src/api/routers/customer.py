@@ -33,6 +33,7 @@ from src.api.deps import get_dataset, get_db
 from src.api.routers.onboarding import _run_new_applicant_evaluation
 from src.api.serializers import serialize_decision
 from src.customer.auth import hash_password, issue_token, read_token, verify_password
+from src.customer.credit_events import adjustment, current_points, effective_bureau
 from src.customer.simple_reasons import build_factors, headline, next_steps, score_band
 from src.customer.simulator import current_state, events_for, lever_catalogue, run_events, simulate, suggestions
 from src.db.models import Application, ApplicantType, ApplicationStatus, Customer, Decision
@@ -206,17 +207,23 @@ def current_customer(authorization: str | None = Header(default=None), db: Sessi
     return customer
 
 
-def _rehydrate(customer: Customer, dataset: ApplicantDataset) -> tuple[dict, dict, dict, dict]:
-    """the generated profile, put back into the in-memory dataset after an API restart"""
+def _rehydrate(customer: Customer, dataset: ApplicantDataset, db: Session | None = None) -> tuple[dict, dict, dict, dict]:
+    """
+    the generated profile, put back into the in-memory dataset after an API restart. When a db session is given, the
+    bureau row is returned with any third-party reports applied (an insurer's missed-premium report lowers the
+    score); the stored record is never edited.
+    """
     cd = customer.credit_data or {}
     if not cd:
-        raise HTTPException(status_code=403, detail="this account is a funder account and has no borrower credit profile")
+        raise HTTPException(status_code=403, detail="this account has no borrower credit profile (it is a lender or insurer account)")
     master, vector, bureau, bank = cd["master"], cd["vector"], cd["bureau"], cd["bank"]
     aid = master["applicant_id"]
     dataset.master_by_id.setdefault(aid, master)
     dataset.vector_by_id.setdefault(aid, vector)
     dataset.bureau_by_id.setdefault(aid, bureau)
     dataset.bank_by_id.setdefault(aid, bank)
+    if db is not None:
+        bureau = effective_bureau(db, customer.id, bureau)
     return master, vector, bureau, bank
 
 
@@ -307,16 +314,20 @@ def me(customer: Customer = Depends(current_customer)) -> dict:
 @router.get("/dashboard")
 def dashboard(customer: Customer = Depends(current_customer), db: Session = Depends(get_db),
               dataset: ApplicantDataset = Depends(get_dataset)) -> dict:
-    master, vector, bureau, bank = _rehydrate(customer, dataset)
+    master, vector, bureau, bank = _rehydrate(customer, dataset, db)
     score = bureau.get("bureau_score")
     factors = build_factors(master, bureau, bank, vector)
     apps = (db.query(Application).filter(Application.applicant_id == customer.applicant_id)
             .order_by(Application.submitted_at.desc()).all())
+    adj, events = adjustment(db, customer.id)
+    reports = _insurance_reports(db, events)
     return {
         "customer": _public(customer),
         "score": score,
+        "score_before_reports": (master and customer.credit_data["bureau"].get("bureau_score")),
+        "reports": reports,
         "band": score_band(score),
-        "headline": headline(score, factors),
+        "headline": headline(score, factors) + (f" {abs(adj)} points of that come from a missed insurance premium an insurer reported, and the effect fades over time." if adj < 0 else ""),
         "factors": factors,
         "next_steps": next_steps(factors),
         "suggestions": suggestions(master, bureau, bank, score),
@@ -324,14 +335,32 @@ def dashboard(customer: Customer = Depends(current_customer), db: Session = Depe
     }
 
 
+def _insurance_reports(db: Session, events: list) -> list[dict]:
+    """what insurers have reported about this customer, in plain terms, with what each costs the score today"""
+    from src.db.models import InsurancePlan, InsurancePolicy, InsuranceInstallment  # local: avoids a circular import at module load
+    out = []
+    for e in events:
+        inst = db.get(InsuranceInstallment, e.installment_id)
+        pol = db.get(InsurancePolicy, inst.policy_id) if inst else None
+        plan = db.get(InsurancePlan, pol.plan_id) if pol else None
+        insurer = db.get(Customer, e.source_insurer_id)
+        out.append({
+            "id": str(e.id), "insurer": ((insurer.profile or {}).get("company_name") or insurer.full_name) if insurer else "An insurer",
+            "plan": plan.name if plan else None, "amount": float(inst.amount) if inst else None, "due_date": inst.due_date.isoformat() if inst else None,
+            "reported_on": e.created_at, "status": e.status, "points_at_report": e.points, "points_now": current_points(e),
+            "note": e.note, "dispute_reason": e.dispute_reason, "resolution_note": e.resolution_note,
+        })
+    return out
+
+
 # ---------------------------------------------------------------------------
 # what-if simulator -- never changes the real score, stores nothing
 # ---------------------------------------------------------------------------
 
 @router.get("/simulator")
-def simulator_setup(customer: Customer = Depends(current_customer), dataset: ApplicantDataset = Depends(get_dataset)) -> dict:
+def simulator_setup(customer: Customer = Depends(current_customer), dataset: ApplicantDataset = Depends(get_dataset), db: Session = Depends(get_db)) -> dict:
     """the levers (with the customer's current values) and ranked suggestions, each with an estimated gain. The lever list is also the tool schema for a future assistant."""
-    master, vector, bureau, bank = _rehydrate(customer, dataset)
+    master, vector, bureau, bank = _rehydrate(customer, dataset, db)
     score = bureau.get("bureau_score")
     return {
         "actual_score": score,
@@ -347,8 +376,8 @@ class SimulateRequest(BaseModel):
 
 @router.post("/simulate")
 def simulate_whatif(req: SimulateRequest, customer: Customer = Depends(current_customer),
-                    dataset: ApplicantDataset = Depends(get_dataset)) -> dict:
-    master, vector, bureau, bank = _rehydrate(customer, dataset)
+                    dataset: ApplicantDataset = Depends(get_dataset), db: Session = Depends(get_db)) -> dict:
+    master, vector, bureau, bank = _rehydrate(customer, dataset, db)
     known = {l["id"] for l in lever_catalogue(current_state(master, bureau, bank))}
     unknown = set(req.levers) - known
     if unknown:
@@ -376,8 +405,8 @@ class ScenarioRequest(BaseModel):
 
 @router.post("/simulate-events")
 def simulate_events(req: ScenarioRequest, customer: Customer = Depends(current_customer),
-                    dataset: ApplicantDataset = Depends(get_dataset)) -> dict:
-    master, vector, bureau, bank = _rehydrate(customer, dataset)
+                    dataset: ApplicantDataset = Depends(get_dataset), db: Session = Depends(get_db)) -> dict:
+    master, vector, bureau, bank = _rehydrate(customer, dataset, db)
     try:
         result = run_events(master, bureau, bank, bureau.get("bureau_score"), [e.model_dump() for e in req.events], customer.applicant_type)
     except ValueError as exc:
@@ -443,7 +472,7 @@ def apply(req: ApplyRequest, background_tasks: BackgroundTasks, customer: Custom
     if req.amount < 10_000:
         raise HTTPException(status_code=422, detail="the minimum loan amount is ₹10,000")
 
-    master, vector, bureau, bank = _rehydrate(customer, dataset)
+    master, vector, bureau, bank = _rehydrate(customer, dataset, db)
     master = {**master, "requested_loan_amount": req.amount, "requested_tenure_months": req.tenure_months, "loan_purpose": req.purpose}
     application = Application(
         applicant_id=customer.applicant_id, applicant_type=ApplicantType(customer.applicant_type),
@@ -475,7 +504,7 @@ def application_detail(application_id: str, customer: Customer = Depends(current
                        dataset: ApplicantDataset = Depends(get_dataset)) -> dict:
     application = _own_application(db, customer, application_id)
     summary = _application_summary(db, application)
-    master, vector, bureau, bank = _rehydrate(customer, dataset)
+    master, vector, bureau, bank = _rehydrate(customer, dataset, db)
     factors = build_factors(master, bureau, bank, vector)
 
     if summary["status"] == "APPROVED":

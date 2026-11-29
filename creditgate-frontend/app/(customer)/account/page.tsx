@@ -7,6 +7,7 @@ import { CustomerShell } from '@/components/customer/shell'
 import { Notice, inr } from '@/components/customer/kit'
 import { FactorCard, StatusPill, TONE } from '@/components/customer/status'
 import { CustomerApiError, getDashboard, type Dashboard } from '@/lib/customer-api'
+import { InsuranceReports } from '@/components/customer/insurance-reports'
 import { useCustomerAuth } from '@/lib/customer-auth'
 
 function Body() {
@@ -14,9 +15,8 @@ function Body() {
   const [error, setError] = useState<string | null>(null)
   const { customer } = useCustomerAuth()
 
-  useEffect(() => {
-    getDashboard().then(setData).catch((e) => setError(e instanceof CustomerApiError ? e.message : 'Could not load your dashboard.'))
-  }, [])
+  const load = () => getDashboard().then(setData).catch((e) => setError(e instanceof CustomerApiError ? e.message : 'Could not load your dashboard.'))
+  useEffect(() => { load() }, [])
 
   if (error) return <Notice>{error}</Notice>
   if (!data) return <div className="footer-note"><span><span className="live-dot" /> Loading your score…</span></div>
@@ -50,6 +50,8 @@ function Body() {
           <p style={{ margin: 0, fontSize: 16, color: '#9a9a9c' }}>{data.band.blurb}</p>
         </div>
       </article>
+
+      <InsuranceReports reports={data.reports ?? []} onChange={load} />
 
       {data.suggestions.length > 0 ? (
         <article className="panel bento-navy" style={{ padding: 20, marginTop: 14 }}>

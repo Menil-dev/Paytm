@@ -34,7 +34,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from src.api.dataset import build_dataset
-from src.api.routers import applicants, applications, customer, exceptions, fraud, market, onboarding, rules, tuning
+from src.api.routers import applicants, applications, customer, exceptions, fraud, insurance, market, onboarding, rules, tuning
 
 DOCS_DIR = Path(__file__).resolve().parent.parent.parent / "docs"
 
@@ -93,6 +93,7 @@ app.include_router(customer.router)
 app.include_router(tuning.router)
 app.include_router(fraud.router)
 app.include_router(market.router)
+app.include_router(insurance.router)
 
 
 @app.get("/health")

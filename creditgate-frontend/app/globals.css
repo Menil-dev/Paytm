@@ -536,3 +536,7 @@ button { font: inherit; }
 .dashboard-scope .fraud-edge-anim { stroke-dasharray:7 6; animation:fraud-dash 1.3s linear infinite; }
 @keyframes fraud-dash { to { stroke-dashoffset:-13; } }
 @media (prefers-reduced-motion: reduce) { .dashboard-scope .fraud-edge-anim { animation:none; } }
+/* a disabled button must look disabled, and its label must stay readable */
+.dashboard-scope button:disabled { cursor:not-allowed; }
+.dashboard-scope .primary-button:disabled { background:#3a3a3d; border-color:#3a3a3d; color:#c4c4c8; }
+.dashboard-scope .ghost-button:disabled, .dashboard-scope .text-button:disabled { opacity:.65; }

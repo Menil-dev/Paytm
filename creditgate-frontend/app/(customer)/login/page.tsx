@@ -17,7 +17,7 @@ export default function LoginPage() {
   const { startSession, customer, ready } = useCustomerAuth()
   const router = useRouter()
 
-  useEffect(() => { if (ready && customer) router.replace(customer.applicant_type === 'INVESTOR' ? '/market' : '/account') }, [ready, customer, router])
+  useEffect(() => { if (ready && customer) router.replace(customer.applicant_type === 'INVESTOR' ? '/market' : customer.applicant_type === 'INSURER' ? '/insurer' : '/account') }, [ready, customer, router])
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -25,7 +25,7 @@ export default function LoginPage() {
     try {
       const session = await login(mobile.trim(), password)
       startSession(session)
-      router.replace(session.customer.applicant_type === 'INVESTOR' ? '/market' : '/account')
+      router.replace(session.customer.applicant_type === 'INVESTOR' ? '/market' : session.customer.applicant_type === 'INSURER' ? '/insurer' : '/account')
     } catch (err) {
       setError(err instanceof CustomerApiError ? err.message : 'Could not log in.')
     } finally { setBusy(false) }
@@ -46,7 +46,7 @@ export default function LoginPage() {
           {busy && <RefreshCw className="spin" />} Log in
         </button>
         <p style={{ fontSize: 15, margin: 0, color: '#9a9a9c', textAlign: 'center' }}>
-          New here? <Link href="/signup" style={{ color: '#2cc4e9' }}>Create a borrower account</Link> or <Link href="/invest" style={{ color: '#2cc4e9' }}>join as a funder</Link>
+          New here? <Link href="/signup" style={{ color: '#2cc4e9' }}>Create a borrower account</Link> <Link href="/invest" style={{ color: '#2cc4e9' }}>join as a funder</Link> or <Link href="/insurer/join" style={{ color: '#2cc4e9' }}>register as an insurer</Link>
         </p>
       </form>
     </PublicShell>

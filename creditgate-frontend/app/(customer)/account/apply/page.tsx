@@ -24,7 +24,7 @@ function Body() {
   const [error, setError] = useState<string | null>(null)
 
   const t = customer?.applicant_type
-  const cap = MAX[t && t !== 'INVESTOR' ? t : 'SALARIED']
+  const cap = MAX[t && t !== 'INVESTOR' && t !== 'INSURER' ? t : 'SALARIED']
   const amt = Number(amount)
 
   async function submit(e: React.FormEvent) {

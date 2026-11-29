@@ -54,7 +54,7 @@ export async function apiCall<T>(path: string, options: { method?: string; body?
 export const customerFetch = <T,>(path: string, options: { method?: string; body?: unknown; auth?: boolean } = {}) => apiCall<T>(`/customer${path}`, options)
 
 // ---- types -----------------------------------------------------------------
-export interface CustomerPublic { id: string; full_name: string; mobile: string; applicant_type: 'SALARIED' | 'SELF_EMPLOYED' | 'MSME' | 'INVESTOR' }
+export interface CustomerPublic { id: string; full_name: string; mobile: string; applicant_type: 'SALARIED' | 'SELF_EMPLOYED' | 'MSME' | 'INVESTOR' | 'INSURER' }
 export interface SessionResponse { token: string; customer: CustomerPublic }
 export type FactorStatus = 'good' | 'fair' | 'poor'
 export interface Factor { key: string; title: string; status: FactorStatus; text: string; tip: string }
@@ -78,7 +78,10 @@ export interface SimulationResult {
   band_actual: { label: string; tone: FactorStatus }; band_simulated: { label: string; tone: FactorStatus }
   disclaimer: string
 }
+export interface InsuranceReport { id: string; insurer: string; plan: string | null; amount: number | null; due_date: string | null; reported_on: string; status: 'ACTIVE' | 'DISPUTED' | 'WITHDRAWN'; points_at_report: number; points_now: number; note: string | null; dispute_reason: string | null; resolution_note: string | null }
 export interface Dashboard {
+  reports: InsuranceReport[]
+  score_before_reports: number | null
   suggestions: Suggestion[]
   customer: CustomerPublic
   score: number | null

@@ -33,6 +33,17 @@ A two-sided marketplace where **people with money fund MSMEs and lend to individ
 
 Not built: real money, escrow, repayment collection and distribution, funder KYC, and a secondary market. Peer-to-peer lending is regulated in India (the RBI's NBFC-P2P rules), so a real launch needs a licensed platform and those controls. Fill the demo marketplace with `python scripts/seed_marketplace.py`.
 
+## Insurance (demo)
+
+Insurers are a third party on the platform, with their own sign-up and dashboard (`/insurer`).
+
+- **Insurers** publish plans (health, term life, credit life, motor, business), see requests from customers, approve or decline them, track premium payments, and **report a missed premium**.
+- **Customers** browse plans and reach out (`/insurance`). Before anything is sent, a **specific consent message** shows exactly which details go to that insurer, what is *not* shared, why, and for how long. Two separate agreements are required: sharing the details, and allowing missed-premium reports. The exact data shared and the wording agreed to are stored with the request.
+- **A reported missed premium lowers the customer's credit score** (about 35 points, fading over a year, capped at 120). It is only allowed when the premium is genuinely unpaid past its grace period and the customer agreed to reporting. The customer sees every report and can dispute it, which suspends its effect until the insurer upholds or withdraws it. A declined or withdrawn request removes the customer's details from the insurer's dashboard.
+- Consent, decisions, reports, disputes and resolutions are all written to the audit log.
+
+Premiums, insurer identity and the regulator check are simulated: no money moves and registration numbers are not verified. Fill the demo with `python scripts/seed_insurance.py`.
+
 ## Two surfaces, one backend
 
 **Staff workspace** (`/dashboard`, pick a role on the landing page)
@@ -100,6 +111,7 @@ python -m src.scoring.recalibration        # neutral starting offsets
 python scripts/make_clean_demo_data.py
 CREDITGATE_DATA_DIR=data/demo uvicorn src.api.main:app --port 8000
 python scripts/seed_marketplace.py          # in another terminal: runs demo applicants through the engine and lists the approved ones
+python scripts/seed_insurance.py            # demo insurers, plans and customer activity
 #   without CREDITGATE_DATA_DIR the API loads the larger data/raw set instead (about a minute to start)
 
 # 3. frontend
@@ -131,6 +143,7 @@ Container deployment (migrate, seed, serve) is in [`deploy/start.sh`](deploy/sta
 - **Simulated Account Aggregator.** The consent step is a mock, and a customer's credit and bank data is generated from what they declare at sign-up. It stands in for a real AA and bureau fetch. Identity checks are format-only.
 - **No real authentication.** Staff roles come from an `X-User-Role` header; customers use mobile number and password with no OTP and no lockout. The authorisation logic is real and tested; proving identity is out of scope.
 - **The simulator is an estimate.** Its score curves are illustrative assumptions, not a bureau formula.
+- **Insurance is simulated.** Premiums are demo records, insurer registration is not verified, and the score effect of a missed-premium report is a stated rule, not a bureau's formula.
 - **The marketplace is simulated.** Wallets and pledges are demo records and no money moves; see the marketplace section for what a real launch would need.
 - **The fraud network is a demonstration.** The transaction graph is synthetic, with one ring and one hub planted in it. A flag is a reason for a person to look, not a verdict.
 - **Weights are a gentle lever.** The scoring-weights signal carries about 1% of the model's importance, so recalibration offsets and rule thresholds are the stronger controls. There is no automatic drift detection; a person has to notice and act.
