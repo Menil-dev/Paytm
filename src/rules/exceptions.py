@@ -139,6 +139,24 @@ def resolve_application_exception(
     application = session.get(Application, decision.application_id)
     new_decision, new_exception = evaluate_and_route(session, application, actor=resolved_by)
 
+    # A human's decision must stick. The re-fire above re-runs the same rules on the same facts, so if exactly the
+    # same rules fire again the review has already been done: carry the resolution forward instead of leaving a
+    # fresh PENDING exception that would put the case back in the queue forever. A genuinely different issue
+    # (different rules firing) is not covered by this review, so it stays pending for its own reviewer.
+    if new_exception is not None and new_exception.status == ExceptionStatus.PENDING:
+        def _fired(d: Decision) -> set:
+            return {(r.get("rule_code"), r.get("version")) for r in (d.triggered_rules or []) if r.get("condition_met") is True}
+        if new_decision.outcome == decision.outcome and _fired(new_decision) == _fired(decision):
+            new_exception.status = exception.status
+            new_exception.resolved_by = exception.resolved_by
+            new_exception.resolved_at = exception.resolved_at
+            new_exception.notes = f"{notes + ' ' if notes else ''}(carried forward: the same rules still apply, so the earlier review stands)"
+            session.flush()
+            write_audit_log(
+                session, actor=resolved_by, action="EXCEPTION_CARRIED_FORWARD", entity_type="exception", entity_id=str(new_exception.id),
+                after={"status": new_exception.status.value, "from_exception": str(exception.id), "reason": "same rules fired on re-evaluation"},
+            )
+
     return exception, new_decision, new_exception
 
 
