@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
@@ -25,7 +25,7 @@ from src.api.deps import get_dataset, get_db
 from src.api.schemas import AuditLogEntry, AuditTrailResponse, DecisionResponse, RerunResponse, SubmitApplicationRequest, SubmitApplicationResponse
 from src.api.serializers import serialize_decision
 from src.db.audit import write_audit_log
-from src.db.models import AuditLog, Application, ApplicantType, ApplicationStatus, Decision, Exception_
+from src.db.models import AuditLog, Application, ApplicantType, ApplicationStatus, Customer, Decision, Exception_
 from src.db.session import get_session
 from src.pricing.eligibility import evaluate_route_and_price
 
@@ -79,6 +79,154 @@ def submit_application(
     background_tasks.add_task(_run_evaluation, application_id, master_row, feature_vector_row, bureau_row, bank_row)
 
     return SubmitApplicationResponse(application_id=application_id, status=ApplicationStatus.RECEIVED.value)
+
+
+_SEGMENT_TYPES = {
+    "personal": [ApplicantType.SALARIED, ApplicantType.SELF_EMPLOYED],
+    "msme": [ApplicantType.MSME, ApplicantType.CORPORATE],
+}
+
+
+@router.get("")
+def list_applications(
+    segment: str | None = Query(default=None, description="personal (salaried + self-employed) | msme (MSME + corporate); omit for all"),
+    search: str | None = Query(default=None, description="case-insensitive match on applicant name or applicant_id"),
+    limit: int = Query(default=100, ge=1, le=500),
+    db: Session = Depends(get_db),
+    dataset: ApplicantDataset = Depends(get_dataset),
+) -> dict:
+    """every application in the database, newest first -- both staff-submitted and customer-portal ones. counts are for the whole segment (ignoring search), so the summary tiles don't shrink while searching."""
+    if segment is not None and segment not in _SEGMENT_TYPES:
+        raise HTTPException(status_code=422, detail=f"segment must be one of {sorted(_SEGMENT_TYPES)}")
+
+    stmt = select(Application).order_by(Application.submitted_at.desc())
+    if segment:
+        stmt = stmt.where(Application.applicant_type.in_(_SEGMENT_TYPES[segment]))
+    apps = list(db.execute(stmt).scalars().all())
+
+    decisions = {
+        d.application_id: d
+        for d in db.execute(select(Decision).where(Decision.application_id.in_([a.id for a in apps]), Decision.is_current.is_(True))).scalars()
+    } if apps else {}
+    portal_ids = {row[0] for row in db.execute(select(Customer.applicant_id)).all()}
+
+    def row(a: Application) -> dict:
+        d = decisions.get(a.id)
+        exc = None
+        if d is not None:
+            from src.api.serializers import get_exception_for_decision
+            exc = get_exception_for_decision(db, d.id)
+        from src.rules.exceptions import effective_outcome
+        master = dataset.master_by_id.get(a.applicant_id) or {}
+        return {
+            "application_id": str(a.id),
+            "applicant_id": a.applicant_id,
+            "applicant_name": master.get("full_name") or master.get("name"),
+            "applicant_type": a.applicant_type.value,
+            "requested_loan_amount": float(a.requested_loan_amount),
+            "requested_tenure_months": a.requested_tenure_months,
+            "status": a.status.value,
+            "outcome": d.outcome.value if d else None,
+            "effective_outcome": effective_outcome(d, exc) if d else None,
+            "risk_grade": d.risk_grade if d else None,
+            "eligible_amount": float(d.eligible_amount) if d is not None and d.eligible_amount is not None else None,
+            "submitted_at": a.submitted_at,
+            "source": "CUSTOMER_PORTAL" if a.applicant_id in portal_ids else "STAFF",
+        }
+
+    rows = [row(a) for a in apps]
+    counts = {"total": len(rows), "approved": 0, "pending_review": 0, "rejected": 0, "processing": 0}
+    for r in rows:
+        eo = r["effective_outcome"]
+        if eo == "APPROVED": counts["approved"] += 1
+        elif eo == "PENDING_EXCEPTION": counts["pending_review"] += 1
+        elif eo in ("REJECTED", "INSUFFICIENT_DATA"): counts["rejected"] += 1
+        else: counts["processing"] += 1
+
+    if search:
+        needle = search.strip().lower()
+        rows = [r for r in rows if all(t in f"{r['applicant_name'] or ''} {r['applicant_id']}".lower() for t in needle.split())]
+    return {"counts": counts, "applications": rows[:limit]}
+
+
+@router.get("/{application_id}/credit-profile")
+def application_credit_profile(application_id: UUID, db: Session = Depends(get_db)) -> dict:
+    """
+    the credit score + model reasoning for ONE application, built entirely from what was
+    stored with the application (rule_context_snapshot / normalized_profile_snapshot) --
+    not from the in-memory applicant dataset. That is why it works for every application
+    (seeded, staff-onboarded, customer-portal) even after an API restart, when
+    in-memory-only applicants no longer exist.
+    """
+    import numpy as np
+
+    from src.rules.context import pipeline_for
+    from src.scoring.explain import build_explainer, explain_applicant
+    from src.scoring.feature_matrix import build_feature_row, extract_feature_vector_fields
+    from src.scoring.inference import load_model
+    from src.scoring.weighted_deviation import active_weighted_fields_for_pipeline, compute_weighted_risk_signal
+    from src.pricing.eligibility import compute_risk_grade
+
+    application = db.get(Application, application_id)
+    if application is None:
+        raise HTTPException(status_code=404, detail="application not found")
+    context = application.rule_context_snapshot
+    if not context:
+        raise HTTPException(status_code=409, detail="this application has not been evaluated yet, so there is no credit profile to show")
+
+    decision = db.execute(select(Decision).where(Decision.application_id == application_id, Decision.is_current.is_(True))).scalars().first()
+    pipeline = pipeline_for(application.applicant_type)
+
+    risk_grade = decision.risk_grade if decision else None
+    model_risk_score = float(decision.model_risk_score) if decision and decision.model_risk_score is not None else None
+    base_value = predicted = None
+    contributions: list[dict] = []
+    try:
+        model, feature_columns = load_model(pipeline)
+        admin_signal = compute_weighted_risk_signal(active_weighted_fields_for_pipeline(db, pipeline), context)
+        encoded_row = build_feature_row(context, extract_feature_vector_fields(context), admin_signal)
+        if model_risk_score is None:
+            x = np.array([[encoded_row[c] for c in feature_columns]], dtype=np.float64)
+            model_risk_score = float(model.predict_proba(x)[0, 1])
+        if risk_grade is None:
+            risk_grade = compute_risk_grade(db, pipeline, context).risk_grade
+        explanation = explain_applicant(build_explainer(model), encoded_row, feature_columns, top_n=10)
+        base_value, predicted = explanation.base_value, explanation.predicted_probability
+        contributions = [{"feature": c.feature, "value": c.value, "shap_value": c.shap_value} for c in explanation.top_contributions]
+    except Exception:  # noqa: BLE001 -- the score and bureau facts below are still useful without the model block
+        pass
+
+    # plain-English summary from the configured LLM (Groq / Gemini); None when no key is set or the call fails
+    fired = [r for r in (decision.triggered_rules or []) if r.get("condition_met") is True] if decision else []
+    reason_codes = [r.get("reason_code") for r in fired]
+    top_reasons = [
+        f"{r.get('reason_code')} ({r.get('outcome')}{'/' + r['severity'] if r.get('severity') else ''}) — {r.get('field')} {r.get('operator')} {r.get('threshold')} (actual: {r.get('actual_value')})"
+        for r in fired
+    ] + [f"model factor: {c['feature']}={c['value']} {'increased' if c['shap_value'] > 0 else 'decreased'} predicted risk" for c in contributions[:3]]
+    plain_english = None
+    if decision is not None:
+        from src.onboarding.llm_explain import generate_plain_english_explanation
+        plain_english = generate_plain_english_explanation(
+            outcome=decision.outcome.value, effective_outcome=decision.outcome.value, risk_grade=risk_grade,
+            eligible_amount=float(decision.eligible_amount) if decision.eligible_amount is not None else None,
+            interest_rate=float(decision.interest_rate) if decision.interest_rate is not None else None,
+            reason_codes=reason_codes, top_reasons=top_reasons,
+        )
+
+    master = {**{k: context.get(k) for k in ("applicant_type", "age", "state_name", "declared_income_monthly", "declared_existing_obligations")},
+              **(application.normalized_profile_snapshot or {})}
+    master["requested_loan_amount"] = float(application.requested_loan_amount)
+    master["requested_tenure_months"] = application.requested_tenure_months
+    return {
+        "applicant_id": application.applicant_id,
+        "master_profile": master,
+        "bureau_data": context,       # the flat context carries the bureau fields (bureau_score, max_dpd, ...)
+        "bank_statement_data": context,
+        "outcome": decision.outcome.value if decision else "UNKNOWN",
+        "reason_codes": reason_codes, "top_reasons": top_reasons, "plain_english_explanation": plain_english,
+        "risk_grade": risk_grade, "model_risk_score": model_risk_score,
+        "shap_base_value": base_value, "shap_predicted_probability": predicted, "shap_top_contributions": contributions,
+    }
 
 
 @router.get("/{application_id}/decision", response_model=DecisionResponse)

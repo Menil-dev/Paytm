@@ -13,6 +13,7 @@ echo "[start] seeding default policy / pricing / weighted-scoring config (no-op 
 python -m src.rules.seed_rules
 python -m src.pricing.seed_pricing
 python -m src.scoring.seed_weighted_scoring
+python -m src.scoring.recalibration
 
 echo "[start] starting API on port ${PORT:-8080} (dataset preload takes ~1 min before the port opens)"
 exec uvicorn src.api.main:app --host 0.0.0.0 --port "${PORT:-8080}"

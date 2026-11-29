@@ -1,2 +1,5 @@
 allowBuilds:
   msw: false
+minimumReleaseAgeExclude:
+  - lucide-react@1.83.0
+  - systeminformation@5.33.28

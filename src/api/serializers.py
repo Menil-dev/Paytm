@@ -24,11 +24,14 @@ def get_exception_for_decision(session: Session, decision_id) -> Exception_ | No
 
 def serialize_decision(session: Session, application: Application, decision: Decision | None) -> DecisionResponse:
     if decision is None:
-        return DecisionResponse(application_id=application.id, application_status=application.status.value)
+        return DecisionResponse(application_id=application.id, applicant_id=application.applicant_id, requested_loan_amount=float(application.requested_loan_amount), requested_tenure_months=application.requested_tenure_months, application_status=application.status.value)
 
     exception = get_exception_for_decision(session, decision.id)
     return DecisionResponse(
         application_id=application.id,
+        applicant_id=application.applicant_id,
+        requested_loan_amount=float(application.requested_loan_amount),
+        requested_tenure_months=application.requested_tenure_months,
         application_status=application.status.value,
         decision_id=decision.id,
         outcome=decision.outcome.value,

@@ -1,5 +1,5 @@
 /**
- * API client for Xx-D3V-xX/Codessaince's FastAPI backend.
+ * API client for the CreditGate FastAPI backend.
  *
  * Base URL resolution mirrors the existing frontend/app.js reference
  * implementation: defaults to http://localhost:8000, overridable via
@@ -205,6 +205,46 @@ export function listApplicants(params: { page?: number; pageSize?: number; searc
   if (params.applicantType) qs.set('applicant_type', params.applicantType)
   const suffix = qs.toString() ? `?${qs.toString()}` : ''
   return apiFetch(`/applicants${suffix}`)
+}
+
+export function getApplicantPreview(applicantId: string): Promise<import('./types').ApplicantPreview> {
+  return apiFetch(`/applicants/${encodeURIComponent(applicantId)}/preview`)
+}
+
+export function listAllApplications(params: { segment?: 'personal' | 'msme'; search?: string; limit?: number } = {}): Promise<import('./types').AllApplicationsResponse> {
+  const qs = new URLSearchParams()
+  if (params.segment) qs.set('segment', params.segment)
+  if (params.search) qs.set('search', params.search)
+  if (params.limit) qs.set('limit', String(params.limit))
+  const suffix = qs.toString() ? `?${qs.toString()}` : ''
+  return apiFetch(`/applications${suffix}`)
+}
+
+export function getCreditProfile(applicationId: string): Promise<import('./types').ApplicantPreview> {
+  return apiFetch(`/applications/${encodeURIComponent(applicationId)}/credit-profile`)
+}
+
+// ---- admin-only model tuning (scoring weights + recalibration) ----
+const adminHeaders = { 'X-User-Role': 'admin' }
+export interface TuningWeight { field_code: string; version: number; pipeline: string; source_field: string; direction: string; base_limit: number; reference_range: number; weight: number }
+export interface TuningRecalGrade { risk_grade: string; band_low: number; band_high: number; offset: number }
+export interface TuningPreview { total: number; before: Record<string, number>; after: Record<string, number>; moved: { application_id: string; name: string | null; from: string; to: string; probability_before: number; probability_after: number }[]; note: string }
+export interface TuningHistoryEntry { timestamp: string; actor: string; action: string; entity_type: string; entity_id: string; before: Record<string, unknown> | null; after: Record<string, unknown> | null }
+export const tuningGetWeights = (): Promise<{ limits: { min: number; max: number }; weights: TuningWeight[] }> => apiFetch('/tuning/weights', { headers: adminHeaders })
+export const tuningEditWeight = (fieldCode: string, body: { weight?: number; base_limit?: number; reference_range?: number }) =>
+  apiFetch<TuningWeight>(`/tuning/weights/${encodeURIComponent(fieldCode)}`, { method: 'PUT', body: JSON.stringify(body), headers: adminHeaders })
+export const tuningGetRecalibration = (): Promise<{ limit: number; pipelines: Record<string, TuningRecalGrade[]> }> => apiFetch('/tuning/recalibration', { headers: adminHeaders })
+export const tuningSetOffset = (body: { pipeline: string; risk_grade: string; offset_value: number; reason: string }) =>
+  apiFetch('/tuning/recalibration', { method: 'PUT', body: JSON.stringify(body), headers: adminHeaders })
+export const tuningPreview = (body: { weights: Record<string, { weight?: number; base_limit?: number; reference_range?: number }>; offsets: Record<string, Record<string, number>> }): Promise<TuningPreview> =>
+  apiFetch('/tuning/preview', { method: 'POST', body: JSON.stringify(body), headers: adminHeaders })
+export const tuningHistory = (): Promise<TuningHistoryEntry[]> => apiFetch('/tuning/history?limit=30', { headers: adminHeaders })
+
+export const getFraudGraph = (): Promise<import('./types').FraudGraph> => apiFetch('/fraud/graph')
+
+export function getApplicantNames(ids: string[]): Promise<Record<string, string>> {
+  if (ids.length === 0) return Promise.resolve({})
+  return apiFetch(`/applicants/names?ids=${encodeURIComponent(ids.join(','))}`)
 }
 
 export { resolveApiBase }

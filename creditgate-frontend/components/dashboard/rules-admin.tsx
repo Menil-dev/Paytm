@@ -75,7 +75,7 @@ function canSave(rule: RuleResponse, text: string): boolean {
 }
 
 // Explicit colors: the dashboard's inherited text color is light, and native dropdown lists open on a white background (white-on-white otherwise).
-const CONTROL_STYLE = { padding: '7px 10px', borderRadius: 7, border: '1px solid #b7b4b1', fontSize: 11, color: '#171314', backgroundColor: '#ffffff', colorScheme: 'light' } as const
+const CONTROL_STYLE = { padding: '7px 10px', borderRadius: 7, border: '1px solid #b7b4b1', fontSize: 14, color: '#171314', backgroundColor: '#ffffff', colorScheme: 'light' } as const
 const OPTION_STYLE = { color: '#171314', backgroundColor: '#ffffff' } as const
 
 /** Picks the right control for a rule's threshold: dropdown for true/false and fixed choices, text box + slider for numbers. */
@@ -129,7 +129,7 @@ function ThresholdEditor({ rule, value, onChange }: { rule: RuleResponse; value:
           aria-label="Adjust threshold"
           style={{ width: 180, accentColor: '#1a6fd1' }}
         />
-        <span style={{ fontSize: 10, color: '#666361', whiteSpace: 'nowrap' }}>
+        <span style={{ fontSize: 13, color: 'var(--ink-secondary)', whiteSpace: 'nowrap' }}>
           {range.min.toLocaleString('en-IN')} to {range.max.toLocaleString('en-IN')}
         </span>
       </>
@@ -270,7 +270,7 @@ export function RulesAdmin() {
           )}
 
           {!loading && rules.length === 0 && !error && (
-            <div style={{ padding: '20px 19px', fontSize: 11, color: '#666361' }}>No active rules for {pipeline}.</div>
+            <div style={{ padding: '20px 19px', fontSize: 14, color: 'var(--ink-secondary)' }}>No active rules for {pipeline}.</div>
           )}
         </section>
       )}

@@ -6,7 +6,10 @@ __pycache__
 data/*
 !data/raw/
 !data/models/
+!data/demo/
 .claude/settings.local.json
 *.tsbuildinfo
 .neon
 node_modules/
+.DS_Store
+creditgate-frontend/AGENTS.md

@@ -1,5 +1,5 @@
 /**
- * Types mirroring src/api/schemas.py in Xx-D3V-xX/Codessaince (backend repo).
+ * Types mirroring src/api/schemas.py (the FastAPI backend).
  * Kept 1:1 with the Pydantic models -- see that file as the source of truth
  * if these ever need to change. UUIDs and datetimes serialize as strings
  * over the wire, so they're typed as `string` here, not branded types.
@@ -79,6 +79,9 @@ export interface ExceptionSummary {
 
 export interface DecisionResponse {
   application_id: string
+  applicant_id?: string | null
+  requested_loan_amount?: number | null
+  requested_tenure_months?: number | null
   application_status: ApplicationStatus | string
   decision_id: string | null
   outcome: DecisionOutcome | string | null
@@ -189,6 +192,8 @@ export interface AuditTrailResponse {
 
 export interface ApplicantSummary {
   applicant_id: string
+  full_name?: string | null
+  email?: string | null
   applicant_type: string | null
   age: number | null
   declared_income_monthly: number | null
@@ -304,4 +309,55 @@ export interface DemoStatusResponse {
 
 export interface ApiErrorBody {
   detail: string
+}
+
+// GET /applicants/{id}/preview -- profile + score + SHAP + plain-English reasoning
+export interface ShapContribution { feature: string; value: number | null; shap_value: number }
+export interface ApplicantPreview {
+  applicant_id: string
+  master_profile: Record<string, unknown>
+  bureau_data: Record<string, unknown> | null
+  bank_statement_data: Record<string, unknown> | null
+  outcome: string
+  reason_codes: string[]
+  risk_grade: string | null
+  model_risk_score: number | null
+  shap_base_value: number | null
+  shap_predicted_probability: number | null
+  shap_top_contributions: ShapContribution[]
+  top_reasons: string[]
+  plain_english_explanation: string | null
+}
+
+// GET /applications -- every application (staff + customer portal)
+export interface ApplicationListRow {
+  application_id: string
+  applicant_id: string
+  applicant_name: string | null
+  applicant_type: string
+  requested_loan_amount: number
+  requested_tenure_months: number
+  status: string
+  outcome: string | null
+  effective_outcome: string | null
+  risk_grade: string | null
+  eligible_amount: number | null
+  submitted_at: string
+  source: 'STAFF' | 'CUSTOMER_PORTAL'
+}
+export interface AllApplicationsResponse {
+  counts: { total: number; approved: number; pending_review: number; rejected: number; processing: number }
+  applications: ApplicationListRow[]
+}
+
+// GET /fraud/graph -- UPI transaction graph analysis (circular trading rings + shell hubs)
+export interface FraudNode { gstin: string; name: string | null; sector: string | null; turnover_annual: number | null; role: 'NORMAL' | 'RING_MEMBER' | 'SHELL_HUB' | 'HUB_SPOKE'; pagerank: number; inflow: number; outflow: number; partners: number; x: number; y: number }
+export interface FraudEdge { from: string; to: string; amount: number; count: number; suspicious: boolean }
+export interface FraudRing { members: string[]; loops_completed: number; amount_similarity_cv: number; avg_loop_hours: number; total_flow: number; confidence: number; evidence: string[] }
+export interface FraudHub { gstin: string; partners: number; pass_through: number; pagerank: number; pagerank_rank: number; throughput_vs_turnover: number | null; inflow: number; outflow: number; evidence: string[] }
+export interface FraudGraph {
+  window_days: number
+  stats: { firms: number; payment_links: number; payments: number; rings_found: number; hubs_found: number }
+  rings: FraudRing[]; hubs: FraudHub[]; nodes: FraudNode[]; edges: FraudEdge[]
+  validation?: { planted_ring_members: number; ring_members_found: number; planted_hubs: number; hubs_found: number; false_flags: number; note: string }
 }

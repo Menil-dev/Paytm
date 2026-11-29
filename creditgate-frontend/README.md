@@ -1,10 +1,8 @@
 # CreditGate Frontend (v2)
 
-A new Next.js frontend integrating the `digi-pay` marketing shell and the
-`credit-gate` dashboard shell against the real `Xx-D3V-xX/Codessaince`
-FastAPI backend. Built in a fresh directory per the handoff instructions --
-the backend repo's own `frontend/` (Phase 9 plain-HTML console) is untouched
-and still works as a fallback/reference.
+The Next.js frontend for CreditGate: the marketing pages, the staff workspace
+(`/dashboard`) and the customer portal (`/login`, `/signup`, `/account`),
+all talking to the FastAPI backend in the repository root.
 
 ## Running it
 
@@ -16,7 +14,7 @@ pnpm dev
 Opens on `http://localhost:3000`. The backend must be running separately:
 
 ```bash
-# in the Codessaince repo
+# in the repository root
 uvicorn src.api.main:app --reload
 ```
 

@@ -123,15 +123,25 @@ def price_decision(session: Session, decision: Decision, application: Applicatio
     pricing columns untouched (still their NULL default) for HARD_REJECT /
     INSUFFICIENT_DATA, since there is nothing to price.
     """
-    if decision.outcome not in (DecisionOutcome.STP_APPROVED, DecisionOutcome.EXCEPTION_REQUIRED):
-        return None
+    # Every decision gets a risk grade and pricing figures so no screen shows blanks.
+    # For HARD_REJECT / INSUFFICIENT_DATA these are INDICATIVE only: the rules engine
+    # already decided "no", so nothing is offered, but the model's grade and the
+    # grade-band amount/rate are still computed for the reviewer. The UI labels them so.
+    is_indicative = decision.outcome not in (DecisionOutcome.STP_APPROVED, DecisionOutcome.EXCEPTION_REQUIRED)
     if application.rule_context_snapshot is None:
+        if is_indicative:
+            return None
         raise ValueError("application.rule_context_snapshot is not set -- price_decision() requires a prior evaluate_application() run")
 
     context = application.rule_context_snapshot
     pipeline = pipeline_for(application.applicant_type)
 
-    risk_grade_result = compute_risk_grade(session, pipeline, context)
+    try:
+        risk_grade_result = compute_risk_grade(session, pipeline, context)
+    except Exception:  # noqa: BLE001 -- an indicative grade is best-effort (e.g. INSUFFICIENT_DATA may lack model inputs); a real approval path must still fail loudly
+        if not is_indicative:
+            raise
+        return None
     eligible_amount = compute_eligibility(session, pipeline, risk_grade_result.risk_grade, context)
     interest_rate = compute_pricing(session, pipeline, risk_grade_result.risk_grade)
     tenure_months = context.get("requested_tenure_months")

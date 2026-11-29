@@ -93,7 +93,7 @@ class ApplicantListResponse(BaseModel):
 def list_applicants(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=25, ge=1, le=_MAX_PAGE_SIZE),
-    search: str | None = Query(default=None, description="matches against applicant_id (case-insensitive substring) -- e.g. 'APP0001' or 'NEW' to find only demo-generated applicants"),
+    search: str | None = Query(default=None, description="case-insensitive match on name, applicant_id or email; multiple words must all match (e.g. 'neha kul')"),
     applicant_type: str | None = Query(default=None, description="filter to exactly one of SALARIED | SELF_EMPLOYED | MSME | CORPORATE"),
     dataset: ApplicantDataset = Depends(get_dataset),
 ) -> ApplicantListResponse:
@@ -104,7 +104,13 @@ def list_applicants(
 
     if search:
         needle = search.strip().lower()
-        all_ids = [aid for aid in all_ids if needle in aid.lower()]
+        def _matches(aid: str) -> bool:
+            m = dataset.master_by_id[aid]
+            haystack = " ".join(str(v) for v in (aid, m.get("full_name"), m.get("name"), m.get("email")) if v)
+            # every whitespace-separated token must appear, so "neha kul" and "kul neha" both find "Neha Kulkarni"
+            return all(tok in haystack.lower() for tok in needle.split())
+
+        all_ids = [aid for aid in all_ids if _matches(aid)]
 
     if applicant_type is not None:
         all_ids = [aid for aid in all_ids if dataset.master_by_id[aid].get("applicant_type") == applicant_type]
@@ -183,6 +189,20 @@ class ApplicantPreviewResponse(BaseModel):
     plain_english_explanation: str | None = None
 
 
+@router.get("/names", response_model=dict[str, str])
+def applicant_names(
+    ids: str = Query(description="comma-separated applicant_ids"),
+    dataset: ApplicantDataset = Depends(get_dataset),
+) -> dict[str, str]:
+    """applicant_id -> full name, for the ids given (unknown ids are omitted). Lets tables that only hold ids show people's names."""
+    out: dict[str, str] = {}
+    for aid in {i.strip() for i in ids.split(",") if i.strip()}:
+        m = dataset.master_by_id.get(aid)
+        if m and m.get("full_name"):
+            out[aid] = m["full_name"]
+    return out
+
+
 @router.get("/{applicant_id}/preview", response_model=ApplicantPreviewResponse)
 def preview_applicant(
     applicant_id: str,
@@ -222,7 +242,7 @@ def preview_applicant(
     # preview's "does this reach scoring" question can never silently drift
     # from the real engine's answer.
     from src.db.models import DecisionOutcome
-    if resolved.outcome in (DecisionOutcome.STP_APPROVED, DecisionOutcome.EXCEPTION_REQUIRED):
+    if True:  # every outcome gets a model score + grade (indicative for rejects), matching price_decision()
         model, feature_columns = load_model(pipeline)
         weighted_fields = active_weighted_fields_for_pipeline(db, pipeline)
         admin_signal = compute_weighted_risk_signal(weighted_fields, context)

@@ -8,7 +8,7 @@ import { useSelectedApplication } from '@/lib/selected-application-context'
 import { useTrackedApplications } from '@/lib/tracked-applications-context'
 import type { NavKey } from './sidebar'
 
-export function Intake({ onSubmitted }: { onSubmitted: (navigateTo: NavKey) => void }) {
+export function Intake({ onSubmitted }: { onSubmitted: (applicationId: string) => void }) {
   const [search, setSearch] = useState('')
   const [applicants, setApplicants] = useState<ApplicantSummary[]>([])
   const [loading, setLoading] = useState(false)
@@ -66,7 +66,7 @@ export function Intake({ onSubmitted }: { onSubmitted: (navigateTo: NavKey) => v
       })
       selectApplication(res.application_id)
       track({ application_id: res.application_id, applicant_id: selectedApplicantId, submitted_at: new Date().toISOString() })
-      onSubmitted('overview')
+      onSubmitted(res.application_id)
     } catch (err) {
       setSubmitError(err instanceof ApiError ? err.detail : 'Submission failed -- check the backend is running.')
     } finally {
@@ -88,7 +88,7 @@ export function Intake({ onSubmitted }: { onSubmitted: (navigateTo: NavKey) => v
           <div className="panel-header">
             <div>
               <h2>Applicant pool</h2>
-              <p>Search by applicant_id, e.g. &quot;APP0001&quot; or &quot;NEW&quot; for demo-generated ones</p>
+              <p>Search by name, applicant ID or email</p>
             </div>
             <button className="ghost-button" onClick={() => loadApplicants(search, page)} type="button">
               <RefreshCw /> Refresh
@@ -97,14 +97,14 @@ export function Intake({ onSubmitted }: { onSubmitted: (navigateTo: NavKey) => v
 
           <div style={{ padding: '0 19px 14px' }}>
             <div style={{ position: 'relative' }}>
-              <Search size={14} style={{ position: 'absolute', left: 12, top: 11, opacity: 0.5 }} />
+              <Search size={14} style={{ position: 'absolute', left: 12, top: 11, opacity: 0.8 }} />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search applicant_id…"
+                placeholder="Search by name or ID…"
                 style={{
                   width: '100%', padding: '9px 12px 9px 32px', borderRadius: 8, border: '1px solid #b7b4b1',
-                  background: '#fff', fontSize: 12, color: '#171314',
+                  background: '#fff', fontSize: 15, color: '#171314',
                 }}
               />
             </div>
@@ -120,11 +120,11 @@ export function Intake({ onSubmitted }: { onSubmitted: (navigateTo: NavKey) => v
           )}
 
           {loading && !loadError && (
-            <div style={{ padding: '0 19px 14px', fontSize: 11, color: '#666361' }}>Loading…</div>
+            <div style={{ padding: '0 19px 14px', fontSize: 14, color: 'var(--ink-secondary)' }}>Loading…</div>
           )}
 
           {!loading && !loadError && applicants.length === 0 && (
-            <div style={{ padding: '0 19px 20px', fontSize: 11, color: '#666361' }}>No applicants match that search.</div>
+            <div style={{ padding: '0 19px 20px', fontSize: 14, color: 'var(--ink-secondary)' }}>No applicants match that search.</div>
           )}
 
           {applicants.map((a) => (
@@ -136,9 +136,9 @@ export function Intake({ onSubmitted }: { onSubmitted: (navigateTo: NavKey) => v
             >
               <div className="rule-icon">{a.applicant_id.slice(0, 2)}</div>
               <div>
-                <strong>{a.applicant_id}</strong>
+                <strong>{a.full_name ?? a.applicant_id}</strong>
                 <span>
-                  {a.applicant_type ?? 'Unknown type'} · age {a.age ?? '—'} · requested{' '}
+                  {a.applicant_id} · {a.applicant_type ?? 'Unknown type'} · age {a.age ?? '—'} · requested{' '}
                   {a.requested_loan_amount ? `₹${a.requested_loan_amount.toLocaleString('en-IN')}` : '—'}
                 </span>
               </div>
@@ -147,7 +147,7 @@ export function Intake({ onSubmitted }: { onSubmitted: (navigateTo: NavKey) => v
           ))}
 
           {!loading && !loadError && applicants.length > 0 && (
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 19px', fontSize: 11, color: '#666361' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 19px', fontSize: 14, color: 'var(--ink-secondary)' }}>
               <span>Page {page} of {totalPages} · {totalApplicants.toLocaleString('en-IN')} applicants</span>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button
@@ -183,43 +183,43 @@ export function Intake({ onSubmitted }: { onSubmitted: (navigateTo: NavKey) => v
             <div style={{ padding: '0 24px 24px', display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div className="logic-card">
                 <span>APPLICANT</span>
-                <strong>{selectedApplicant.applicant_id}</strong>
-                <b>{selectedApplicant.applicant_type ?? 'Unknown type'}</b>
+                <strong>{selectedApplicant.full_name ?? selectedApplicant.applicant_id}</strong>
+                <b>{selectedApplicant.applicant_id} · {selectedApplicant.applicant_type ?? 'Unknown type'}</b>
               </div>
 
-              <label style={{ fontSize: 10, color: '#8b8b8d', display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <label style={{ fontSize: 13, color: 'var(--ink-secondary)', display: 'flex', flexDirection: 'column', gap: 6 }}>
                 Requested loan amount (optional — defaults to the applicant&apos;s own request)
                 <input
                   type="number"
                   value={requestedAmount}
                   onChange={(e) => setRequestedAmount(e.target.value)}
                   placeholder={selectedApplicant.requested_loan_amount ? String(selectedApplicant.requested_loan_amount) : 'e.g. 500000'}
-                  style={{ padding: '9px 12px', borderRadius: 8, border: '1px solid #2a3947', background: '#0d151d', color: '#e8eef4', fontSize: 12 }}
+                  style={{ padding: '9px 12px', borderRadius: 8, border: '1px solid #2a3947', background: '#0d151d', color: '#e8eef4', fontSize: 15 }}
                 />
               </label>
 
-              <label style={{ fontSize: 10, color: '#8b8b8d', display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <label style={{ fontSize: 13, color: 'var(--ink-secondary)', display: 'flex', flexDirection: 'column', gap: 6 }}>
                 Requested tenure, months (optional)
                 <input
                   type="number"
                   value={requestedTenure}
                   onChange={(e) => setRequestedTenure(e.target.value)}
                   placeholder={selectedApplicant.requested_tenure_months ? String(selectedApplicant.requested_tenure_months) : 'e.g. 24'}
-                  style={{ padding: '9px 12px', borderRadius: 8, border: '1px solid #2a3947', background: '#0d151d', color: '#e8eef4', fontSize: 12 }}
+                  style={{ padding: '9px 12px', borderRadius: 8, border: '1px solid #2a3947', background: '#0d151d', color: '#e8eef4', fontSize: 15 }}
                 />
               </label>
 
-              {submitError && <div style={{ fontSize: 11, color: '#f07878' }}>{submitError}</div>}
+              {submitError && <div style={{ fontSize: 14, color: '#f07878' }}>{submitError}</div>}
 
               <button className="primary-button" onClick={handleSubmit} disabled={submitting} type="button" style={{ justifyContent: 'center' }}>
                 {submitting ? <RefreshCw className="spin" /> : <Send />} {submitting ? 'Submitting…' : 'Submit for evaluation'}
               </button>
-              <p style={{ fontSize: 10, color: '#5f6b76', margin: 0 }}>
-                This returns immediately (202) — evaluation runs asynchronously. You&apos;ll be taken to Overview to watch it decision.
+              <p style={{ fontSize: 13, color: 'var(--ink-secondary)', margin: 0 }}>
+                This returns immediately (202) — evaluation runs asynchronously. You&apos;ll be taken to the application to watch its decision.
               </p>
             </div>
           ) : (
-            <div style={{ padding: '40px 24px', textAlign: 'center', color: '#5f6b76', fontSize: 12 }}>
+            <div style={{ padding: '40px 24px', textAlign: 'center', color: 'var(--ink-secondary)', fontSize: 15 }}>
               Pick an applicant from the list on the left.
             </div>
           )}

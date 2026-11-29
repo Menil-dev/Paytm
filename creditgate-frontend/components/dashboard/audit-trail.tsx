@@ -48,13 +48,13 @@ export function AuditTrail({ applicationId }: { applicationId: string }) {
           return (
             <div key={entry.id} style={{ borderBottom: '1px solid #c5c2bf', padding: '10px 0', cursor: 'pointer' }} onClick={() => setExpandedId(expanded ? null : entry.id)}>
               <div style={{ display: 'flex', gap: 12, alignItems: 'baseline' }}>
-                <code style={{ fontSize: 10, color: '#666361', minWidth: 130 }}>{new Date(entry.timestamp).toLocaleString()}</code>
-                <span style={{ fontSize: 11 }}>
-                  <strong>{entry.actor}</strong> · {entry.action} · <span style={{ opacity: 0.6 }}>{entry.entity_type}</span>
+                <code style={{ fontSize: 13, color: 'var(--ink-secondary)', minWidth: 130 }}>{new Date(entry.timestamp).toLocaleString()}</code>
+                <span style={{ fontSize: 14 }}>
+                  <strong>{entry.actor}</strong> · {entry.action} · <span style={{ opacity: 0.8 }}>{entry.entity_type}</span>
                 </span>
               </div>
               {expanded && (entry.before || entry.after) && (
-                <div style={{ marginTop: 8, display: 'flex', gap: 12, fontSize: 10 }}>
+                <div style={{ marginTop: 8, display: 'flex', gap: 12, fontSize: 13 }}>
                   {entry.before && (
                     <pre style={{ flex: 1, background: '#0d151d', color: '#e8eef4', padding: 10, borderRadius: 6, overflowX: 'auto', margin: 0 }}>
                       {JSON.stringify(entry.before, null, 2)}
@@ -70,7 +70,7 @@ export function AuditTrail({ applicationId }: { applicationId: string }) {
             </div>
           )
         })}
-        {entries.length === 0 && <div style={{ padding: '20px 0', fontSize: 11, color: '#666361' }}>No audit events yet for this application.</div>}
+        {entries.length === 0 && <div style={{ padding: '20px 0', fontSize: 14, color: 'var(--ink-secondary)' }}>No audit events yet for this application.</div>}
       </div>
     </article>
   )

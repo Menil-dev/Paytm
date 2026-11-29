@@ -2,10 +2,14 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Sidebar, type NavKey } from '@/components/dashboard/sidebar'
+import { type NavKey } from '@/components/dashboard/sidebar'
+import { NotchNav } from '@/components/dashboard/notch-nav'
 import { Header } from '@/components/dashboard/header'
-import { Overview } from '@/components/dashboard/overview'
+import { ApplicationDetail } from '@/components/dashboard/application-detail'
 import { ApplicationsTab } from '@/components/dashboard/applications-tab'
+import { FraudGraphView } from '@/components/dashboard/fraud-graph'
+import { ApplicationsTable } from '@/components/dashboard/applications-table'
+import { TuningAdmin } from '@/components/dashboard/tuning-admin'
 import { RulesAdmin } from '@/components/dashboard/rules-admin'
 import { ExceptionsQueue } from '@/components/dashboard/exceptions-queue'
 import { AuditTrail } from '@/components/dashboard/audit-trail'
@@ -16,11 +20,11 @@ import { TrackedApplicationsProvider } from '@/lib/tracked-applications-context'
 import { FileSearch } from 'lucide-react'
 
 function DashboardInner() {
-  const [active, setActive] = useState<NavKey>('overview')
-  const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [active, setActive] = useState<NavKey>('applications')
   const [exceptionCount, setExceptionCount] = useState<number | null>(null)
   const { role, ready } = useRole()
   const { selectedApplicationId, selectApplication } = useSelectedApplication()
+  const [detailOpen, setDetailOpen] = useState(false) // an application is open full-page on top of a list tab
   const router = useRouter()
 
   // No role selected (e.g. deep-linked to /dashboard, or role was cleared) -- send back to the role-select modal.
@@ -28,14 +32,21 @@ function DashboardInner() {
     if (ready && !role) router.replace('/')
   }, [ready, role, router])
 
-  function handleSelectApplication(id: string, navigateTo: NavKey) {
+  // leaving the admin role while on the admin-only tab sends you back to Applications
+  useEffect(() => { if (ready && role !== 'admin' && active === 'tuning') setActive('applications') }, [ready, role, active])
+
+  function handleSelectApplication(id: string) {
     selectApplication(id)
+    setDetailOpen(true)
+  }
+
+  // switching tabs closes any open application and returns to that tab's list
+  function handleNavigate(navigateTo: NavKey) {
+    setDetailOpen(false)
     setActive(navigateTo)
   }
 
-  function handleNavigate(navigateTo: NavKey) {
-    setActive(navigateTo)
-  }
+  const showDetail = detailOpen && selectedApplicationId && ['applications', 'personal', 'msme'].includes(active)
 
   if (!ready || !role) {
     return (
@@ -51,13 +62,31 @@ function DashboardInner() {
 
   return (
     <div className="app-shell">
-      <Sidebar active={active} setActive={setActive} open={sidebarOpen} setOpen={setSidebarOpen} exceptionCount={exceptionCount} />
+      <NotchNav active={active} setActive={handleNavigate} exceptionCount={exceptionCount} />
       <main className="main-content">
-        <Header active={active} setOpen={setSidebarOpen} />
+        <Header active={active} />
         <div className="page-wrap">
-          {active === 'overview' && <Overview onNavigate={setActive} />}
-          {active === 'applications' && <ApplicationsTab onSelect={handleSelectApplication} onNavigate={handleNavigate} />}
+          {showDetail && <ApplicationDetail applicationId={selectedApplicationId!} onBack={() => setDetailOpen(false)} />}
+          {!showDetail && active === 'applications' && <ApplicationsTab onSelect={handleSelectApplication} />}
+          {!showDetail && active === 'personal' && (
+            <>
+              <div className="page-heading"><div><h1>Personal</h1><p>Salaried and self-employed applicants, scored on the individual rule set.</p></div></div>
+              <ApplicationsTable segment="personal" title="Personal applications" onSelect={handleSelectApplication} />
+            </>
+          )}
+          {!showDetail && active === 'msme' && (
+            <>
+              <div className="page-heading"><div><h1>MSME</h1><p>Business applicants, scored on the MSME rule set (GST, turnover and business vintage).</p></div></div>
+              <FraudGraphView />
+              <ApplicationsTable segment="msme" title="MSME applications" onSelect={handleSelectApplication} />
+            </>
+          )}
           {active === 'rules' && <RulesAdmin />}
+          {active === 'tuning' && (
+            role === 'admin' ? <TuningAdmin /> : (
+              <EmptyState title="Admin only" description="Scoring weights and recalibration can only be changed by the Admin role. Switch role from the top right if you are an administrator." icon={<FileSearch />} />
+            )
+          )}
           {active === 'exceptions' && <ExceptionsQueue onCountChange={setExceptionCount} />}
           {active === 'audit' && (
             selectedApplicationId ? (

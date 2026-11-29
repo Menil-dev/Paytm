@@ -34,15 +34,32 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from src.api.dataset import build_dataset
-from src.api.routers import applicants, applications, exceptions, onboarding, rules
+from src.api.routers import applicants, applications, customer, exceptions, fraud, onboarding, rules, tuning
 
 DOCS_DIR = Path(__file__).resolve().parent.parent.parent / "docs"
+
+
+def _rehydrate_portal_customers(dataset) -> None:
+    """customer-portal applicants live in the database (their generated profile is stored on the customer row); put them back in the in-memory dataset so staff screens can resolve their names and previews after a restart."""
+    from src.db.models import Customer
+    from src.db.session import get_session
+    with get_session() as session:
+        for c in session.query(Customer).all():
+            cd = c.credit_data or {}
+            if not cd:
+                continue
+            aid = cd["master"]["applicant_id"]
+            dataset.master_by_id.setdefault(aid, cd["master"])
+            dataset.vector_by_id.setdefault(aid, cd["vector"])
+            dataset.bureau_by_id.setdefault(aid, cd["bureau"])
+            dataset.bank_by_id.setdefault(aid, cd["bank"])
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     print("loading applicant dataset (Phase 0-2 pipeline) — this runs once at startup, see src/api/dataset.py")
     app.state.dataset = build_dataset()
+    _rehydrate_portal_customers(app.state.dataset)
     print(f"dataset ready: {len(app.state.dataset.master_by_id)} applicants")
     yield
 
@@ -72,6 +89,9 @@ app.include_router(rules.router)
 app.include_router(exceptions.router)
 app.include_router(onboarding.router)
 app.include_router(applicants.router)
+app.include_router(customer.router)
+app.include_router(tuning.router)
+app.include_router(fraud.router)
 
 
 @app.get("/health")

@@ -5,6 +5,7 @@ import { AlertTriangle, Check, RefreshCw, X } from 'lucide-react'
 import { ApiError, approveException, listExceptions, rejectException } from '@/lib/api'
 import type { ExceptionLevel, ExceptionQueueEntry } from '@/lib/types'
 import { useRole } from '@/lib/role-context'
+import { useApplicantNames } from '@/lib/use-applicant-names'
 import { Pill, ErrorNotice } from './primitives'
 
 /** which levels a role can even see in its own queue -- server still enforces this on approve/reject, this is client convenience per the README. */
@@ -20,6 +21,7 @@ export function ExceptionsQueue({ onCountChange }: { onCountChange?: (count: num
   const visibleLevels = role ? LEVELS_VISIBLE_TO_ROLE[role] : []
   const [level, setLevel] = useState<ExceptionLevel>(visibleLevels[0] ?? 'L1')
   const [entries, setEntries] = useState<ExceptionQueueEntry[]>([])
+  const nameOf = useApplicantNames(entries.map((e) => e.applicant_id))
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [actioningId, setActioningId] = useState<string | null>(null)
@@ -135,10 +137,10 @@ export function ExceptionsQueue({ onCountChange }: { onCountChange?: (count: num
                   <tr key={entry.id}>
                     <td>
                       <div className="applicant-cell">
-                        <div className="applicant-avatar">{entry.applicant_id.slice(0, 2)}</div>
+                        <div className="applicant-avatar">{nameOf(entry.applicant_id).slice(0, 2).toUpperCase()}</div>
                         <div>
-                          <strong>{entry.applicant_id}</strong>
-                          <span>{entry.application_id.slice(0, 8)}…</span>
+                          <strong>{nameOf(entry.applicant_id)}</strong>
+                          <span>{entry.applicant_id} · {entry.application_id.slice(0, 8)}…</span>
                         </div>
                       </div>
                     </td>
@@ -151,7 +153,7 @@ export function ExceptionsQueue({ onCountChange }: { onCountChange?: (count: num
                         value={notes[entry.id] ?? ''}
                         onChange={(e) => setNotes((prev) => ({ ...prev, [entry.id]: e.target.value }))}
                         placeholder="Optional note"
-                        style={{ padding: '5px 8px', borderRadius: 6, border: '1px solid #b7b4b1', fontSize: 10, width: 120 }}
+                        style={{ padding: '5px 8px', borderRadius: 6, border: '1px solid #b7b4b1', fontSize: 13, width: 120 }}
                       />
                     </td>
                     <td>
@@ -162,7 +164,7 @@ export function ExceptionsQueue({ onCountChange }: { onCountChange?: (count: num
                           disabled={actioningId === entry.id}
                           type="button"
                           aria-label="Approve"
-                          style={{ color: '#278c70' }}
+                          style={{ color: '#43bd93' }}
                         >
                           {actioningId === entry.id ? <RefreshCw className="spin" /> : <Check />}
                         </button>
@@ -172,7 +174,7 @@ export function ExceptionsQueue({ onCountChange }: { onCountChange?: (count: num
                           disabled={actioningId === entry.id}
                           type="button"
                           aria-label="Reject"
-                          style={{ color: '#a4453f' }}
+                          style={{ color: '#ee7468' }}
                         >
                           <X />
                         </button>
@@ -183,7 +185,7 @@ export function ExceptionsQueue({ onCountChange }: { onCountChange?: (count: num
               </tbody>
             </table>
             {!loading && entries.length === 0 && (
-              <div style={{ padding: '24px 19px', fontSize: 11, color: '#666361' }}>No pending exceptions at {level}.</div>
+              <div style={{ padding: '24px 19px', fontSize: 14, color: 'var(--ink-secondary)' }}>No pending exceptions at {level}.</div>
             )}
           </div>
         </div>

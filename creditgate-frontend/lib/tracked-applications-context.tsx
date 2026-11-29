@@ -14,6 +14,7 @@
  * disclosed in the Applications panel itself.
  */
 
+import { ApiError, getDecision } from '@/lib/api'
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 
 export interface TrackedApplication {
@@ -40,7 +41,24 @@ export function TrackedApplicationsProvider({ children }: { children: ReactNode 
   useEffect(() => {
     try {
       const stored = window.localStorage.getItem(STORAGE_KEY)
-      if (stored) setApplications(JSON.parse(stored))
+      if (stored) {
+        const parsed: TrackedApplication[] = JSON.parse(stored)
+        setApplications(parsed)
+        // drop entries the backend no longer knows about (e.g. after a database reset)
+        Promise.all(
+          parsed.map((a) =>
+            getDecision(a.application_id).then(
+              () => true,
+              (err) => !(err instanceof ApiError && err.status === 404),
+            ),
+          ),
+        ).then((alive) => {
+          const kept = parsed.filter((_, i) => alive[i])
+          if (kept.length === parsed.length) return
+          setApplications(kept)
+          try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(kept)) } catch {}
+        })
+      }
     } catch {
       // corrupt or unavailable storage -- start empty rather than throwing
     }

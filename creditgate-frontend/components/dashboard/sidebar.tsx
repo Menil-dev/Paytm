@@ -2,16 +2,18 @@
 
 import {
   AlertTriangle, ArrowUpRight, ChevronDown, CircleHelp, ClipboardCheck, Database,
-  FileSearch, GitBranch, Home, MoreHorizontal, X,
+  Building2, FileSearch, GitBranch, MoreHorizontal, SlidersHorizontal, User, X,
 } from 'lucide-react'
 import { ROLE_LABELS, useRole } from '@/lib/role-context'
 
 export const NAV_ITEMS = [
-  { key: 'overview', label: 'Overview', icon: Home },
   { key: 'applications', label: 'Applications', icon: ClipboardCheck },
+  { key: 'personal', label: 'Personal', icon: User },
+  { key: 'msme', label: 'MSME', icon: Building2 },
   { key: 'rules', label: 'Rule engine', icon: GitBranch },
   { key: 'exceptions', label: 'Exceptions', icon: AlertTriangle },
   { key: 'audit', label: 'Audit trail', icon: FileSearch },
+  { key: 'tuning', label: 'Tuning', icon: SlidersHorizontal },
 ] as const
 
 export type NavKey = (typeof NAV_ITEMS)[number]['key']

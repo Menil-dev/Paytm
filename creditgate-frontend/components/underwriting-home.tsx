@@ -46,15 +46,16 @@ export default function UnderwritingHome() {
             <a href="/how-it-works" className="transition-colors hover:text-foreground">How it works</a>
             <a href="#features" className="transition-colors hover:text-foreground">Features</a>
             <a href="/how-it-works#decisions" className="transition-colors hover:text-foreground">Risk decisions</a>
-            <a href="https://github.com/Xx-D3V-xX/Codessaince" target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-foreground">Source</a>
+            <a href="https://github.com/Menil-dev/Paytm" target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-foreground">Source</a>
           </nav>
           <div className="hidden items-center gap-5 md:flex">
-            <button onClick={openAuth} className="text-sm text-muted-foreground transition-colors hover:text-foreground">Log in</button>
+            <a href="/login" className="text-sm text-muted-foreground transition-colors hover:text-foreground">Customer login</a>
+            <button onClick={openAuth} className="text-sm text-muted-foreground transition-colors hover:text-foreground">Staff log in</button>
             <button onClick={openAuth} className="rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-transform hover:scale-105">Get started</button>
           </div>
           <button aria-label="Open menu" onClick={() => setMenuOpen(!menuOpen)} className="md:hidden"><Menu size={22} /></button>
         </div>
-        {menuOpen && <div className="border-t border-white/10 bg-background px-6 py-5 md:hidden"><nav className="flex flex-col gap-5 text-sm text-muted-foreground"><a href="/how-it-works">How it works</a><a href="#features" onClick={() => setMenuOpen(false)}>Features</a><a href="/how-it-works#decisions">Risk decisions</a><a href="https://github.com/Xx-D3V-xX/Codessaince" target="_blank" rel="noopener noreferrer">Source</a><button onClick={openAuth} className="w-fit rounded-full bg-primary px-5 py-2.5 text-primary-foreground">Log in / Get started</button></nav></div>}
+        {menuOpen && <div className="border-t border-white/10 bg-background px-6 py-5 md:hidden"><nav className="flex flex-col gap-5 text-sm text-muted-foreground"><a href="/how-it-works">How it works</a><a href="#features" onClick={() => setMenuOpen(false)}>Features</a><a href="/how-it-works#decisions">Risk decisions</a><a href="https://github.com/Menil-dev/Paytm" target="_blank" rel="noopener noreferrer">Source</a><button onClick={openAuth} className="w-fit rounded-full bg-primary px-5 py-2.5 text-primary-foreground">Log in / Get started</button></nav></div>}
       </header>
 
       <section id="top" className="relative isolate overflow-hidden px-4 pb-10 pt-24 sm:px-6 lg:px-10">

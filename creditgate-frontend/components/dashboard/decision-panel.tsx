@@ -5,12 +5,29 @@ import { RefreshCw, Scale, Workflow } from 'lucide-react'
 import { ApiError, getDecision, pollDecision, rerunApplication } from '@/lib/api'
 import type { DecisionResponse } from '@/lib/types'
 import { Pill, ConditionBadge, ErrorNotice } from './primitives'
+import { CreditProfile } from './credit-profile'
 
 const OUTCOME_LABELS: Record<string, string> = {
   STP_APPROVED: 'Straight-through approval',
   HARD_REJECT: 'Hard reject',
   EXCEPTION_REQUIRED: 'Exception required',
   INSUFFICIENT_DATA: 'Insufficient data',
+}
+
+const OPERATOR_TEXT: Record<string, string> = {
+  LT: 'is below', LTE: 'is at most', GT: 'is above', GTE: 'is at least', EQ: 'equals', NEQ: 'is not',
+  IN: 'is one of', NOT_IN: 'is not one of', IS_NULL: 'is missing', IS_NOT_NULL: 'is present',
+}
+const prettyField = (f: string) => f.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase())
+function formatValue(v: unknown): string {
+  if (typeof v === 'number') return Number.isInteger(v) ? v.toLocaleString('en-IN') : String(Number(v.toFixed(3)))
+  if (typeof v === 'boolean') return v ? 'Yes' : 'No'
+  return String(v)
+}
+function formatThreshold(t: Record<string, unknown>): string {
+  const vals = Object.values(t ?? {})
+  if (vals.length === 0) return ''
+  return vals.map((v) => (Array.isArray(v) ? v.join(', ') : formatValue(v))).join(' / ')
 }
 
 function outcomeToPillStatus(outcome: string | null): string {
@@ -130,6 +147,11 @@ export function DecisionPanel({ applicationId }: { applicationId: string }) {
                     <strong>{decision.interest_rate ? `${decision.interest_rate}%` : '—'}</strong>
                   </div>
                 </div>
+                {(outcome === 'REJECTED' || outcome === 'INSUFFICIENT_DATA') && (
+                  <p style={{ margin: '14px 0 0', fontSize: 13, color: 'var(--ink-secondary)' }}>
+                    Indicative only: this is the grade and band the risk model would assign. No offer is made because the application was not approved.
+                  </p>
+                )}
               </>
             )}
 
@@ -141,6 +163,8 @@ export function DecisionPanel({ applicationId }: { applicationId: string }) {
           </article>
         </div>
       </section>
+
+      {!isProcessing && <CreditProfile applicationId={decision.application_id} applicantId={decision.applicant_id ?? ''} rules={decision.triggered_rules} requestedAmount={decision.requested_loan_amount} />}
 
       {previousDecision && !isProcessing && (
         <section className="detail-grid" style={{ marginTop: 14 }}>
@@ -206,18 +230,32 @@ export function DecisionPanel({ applicationId }: { applicationId: string }) {
               <ErrorNotice message={rerunError} />
             </div>
           )}
+          {decision.triggered_rules && decision.triggered_rules.length > 0 && (
+            <div style={{ padding: '0 22px 10px', fontSize: 14, color: 'var(--ink-secondary)' }}>
+              {(() => {
+                const r = decision.triggered_rules!
+                return `${r.filter((x) => x.condition_met === true).length} fired · ${r.filter((x) => x.condition_met === false).length} clear · ${r.filter((x) => x.condition_met === null).length} could not be evaluated (missing data)`
+              })()}
+            </div>
+          )}
           <div className="trace-rows">
-            {(decision.triggered_rules ?? []).map((rule) => (
-              <div className="trace-row" key={`${rule.rule_code}-v${rule.version}`}>
-                <span>
-                  {rule.field} <span style={{ opacity: 0.55 }}>({rule.rule_code})</span>
-                </span>
-                <b>
-                  {rule.operator} {JSON.stringify(rule.threshold)} — actual: {JSON.stringify(rule.actual_value)}
-                </b>
-                <ConditionBadge conditionMet={rule.condition_met} />
-              </div>
-            ))}
+            {[...(decision.triggered_rules ?? [])]
+              .sort((x, y) => Number(y.condition_met === true) - Number(x.condition_met === true) || x.priority - y.priority)
+              .map((rule) => (
+                <div className="trace-row" key={`${rule.rule_code}-v${rule.version}`} style={{ gridTemplateColumns: '1.3fr 1.1fr auto', background: rule.condition_met === true ? 'rgba(207,74,60,.08)' : undefined }}>
+                  <span>
+                    <strong style={{ fontWeight: 600 }}>{prettyField(rule.field)}</strong>
+                    <span style={{ display: 'block', opacity: 0.8, fontSize: 13, marginTop: 2 }}>
+                      {rule.rule_code} · v{rule.version}{rule.condition_met === true ? ` · ${rule.outcome === 'HARD_REJECT' ? 'hard reject' : `exception${rule.severity ? ` (${rule.severity})` : ''}`}` : ''}
+                    </span>
+                  </span>
+                  <b>
+                    Rule: {prettyField(rule.field)} {OPERATOR_TEXT[rule.operator] ?? rule.operator} {formatThreshold(rule.threshold)}
+                    <span style={{ display: 'block', marginTop: 2 }}>Actual: {rule.actual_value === null || rule.actual_value === undefined ? 'not available' : formatValue(rule.actual_value)}</span>
+                  </b>
+                  <ConditionBadge conditionMet={rule.condition_met} />
+                </div>
+              ))}
           </div>
         </article>
       </section>

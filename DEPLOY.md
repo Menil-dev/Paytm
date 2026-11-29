@@ -11,7 +11,7 @@ The API image is built from the root [`Dockerfile`](Dockerfile) with Cloud Build
 ## 0. Push the code to `main`
 
 ```powershell
-cd C:\Dev\Codessaince
+cd C:\Dev\Paytm
 git switch main
 git status                      # sanity check: no .env, no data/features
 git add .gitignore .gitattributes .dockerignore Dockerfile README.md DEPLOY.md requirements-api.txt deploy alembic src data/raw data/models creditgate-frontend
@@ -57,7 +57,7 @@ done
 Deploy. Use a region near Neon's `us-east-1` (N. Virginia): the API makes many small queries per request, so API-to-database latency matters more than API-to-browser latency.
 
 ```bash
-git clone https://github.com/Xx-D3V-xX/Codessaince.git && cd Codessaince
+git clone https://github.com/Menil-dev/Paytm.git && cd Paytm
 gcloud run deploy creditgate-api --source . --region us-east4 \
   --allow-unauthenticated \
   --memory 2Gi --cpu 2 --cpu-boost \
@@ -74,7 +74,7 @@ curl "$(gcloud run services describe creditgate-api --region us-east4 --format='
 
 Also set a **quota / spend cap on the Gemini key** in Google AI Studio. The in-app cache and cap limit the damage, but a key-level cap is the hard backstop.
 
-**Shipping new code:** push to GitHub, then in Cloud Shell `cd Codessaince && git pull && gcloud run deploy creditgate-api --source . --region us-east4` (the other settings are kept).
+**Shipping new code:** push to GitHub, then in Cloud Shell `cd Paytm && git pull && gcloud run deploy creditgate-api --source . --region us-east4` (the other settings are kept).
 
 **Turning it off when you don't need it:**
 

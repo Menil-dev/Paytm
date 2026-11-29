@@ -18,6 +18,7 @@ don't cover but downstream phases (BRE, cross-source features) will need.
 from __future__ import annotations
 
 import glob
+import os
 from pathlib import Path
 
 import polars as pl
@@ -25,7 +26,7 @@ from pydantic import BaseModel, ValidationError
 
 from src.features.schemas import AssetsRecord, BankStatementRecord, BureauRecord, ITRRecord
 
-RAW_DATA_PATH = Path("data/raw")
+RAW_DATA_PATH = Path(os.environ.get("CREDITGATE_DATA_DIR", "data/raw"))
 
 
 class NormalizedApplicantProfile(BaseModel):

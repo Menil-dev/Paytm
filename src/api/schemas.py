@@ -61,6 +61,9 @@ class ExceptionSummary(BaseModel):
 
 class DecisionResponse(BaseModel):
     application_id: UUID
+    applicant_id: str | None = None
+    requested_loan_amount: float | None = None
+    requested_tenure_months: int | None = None
     application_status: str
     decision_id: UUID | None = None
     outcome: str | None = None

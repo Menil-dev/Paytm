@@ -8,7 +8,7 @@ export const metadata: Metadata = {
     'How CreditGate makes credit decisions: versioned rules, a two-pipeline XGBoost risk layer with SHAP, an exception workflow, pricing and a full audit trail — plus a guided tour of the dashboard.',
 }
 
-const REPO = 'https://github.com/Xx-D3V-xX/Codessaince'
+const REPO = 'https://github.com/Menil-dev/Paytm'
 
 const TOC = [
   ['summary', 'In 60 seconds'],

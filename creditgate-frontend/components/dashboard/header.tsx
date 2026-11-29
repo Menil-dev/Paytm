@@ -2,28 +2,27 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Bell, ChevronDown, LogOut, Menu } from 'lucide-react'
+import { Bell, ChevronDown, LogOut } from 'lucide-react'
 import { ALL_ROLES, ROLE_LABELS, useRole } from '@/lib/role-context'
 import type { NavKey } from './sidebar'
 
 const LABELS: Record<NavKey, string> = {
-  overview: 'Overview',
   applications: 'Applications',
+  personal: 'Personal applications',
+  msme: 'MSME applications',
   rules: 'Rule engine',
   exceptions: 'Exceptions',
   audit: 'Audit trail',
+  tuning: 'Model tuning',
 }
 
-export function Header({ active, setOpen }: { active: NavKey; setOpen: (v: boolean) => void }) {
+export function Header({ active }: { active: NavKey }) {
   const [roleMenuOpen, setRoleMenuOpen] = useState(false)
   const { role, setRole, clearRole } = useRole()
   const router = useRouter()
 
   return (
     <header className="topbar">
-      <button className="icon-button mobile-menu" onClick={() => setOpen(true)} aria-label="Open navigation">
-        <Menu />
-      </button>
       <div className="breadcrumbs">
         <span>Workspace</span>
         <span>/</span>
@@ -56,7 +55,7 @@ export function Header({ active, setOpen }: { active: NavKey; setOpen: (v: boole
                 onClick={() => { setRole(r); setRoleMenuOpen(false) }}
                 style={{
                   display: 'block', width: '100%', textAlign: 'left', padding: '8px 10px', borderRadius: 7,
-                  fontSize: 11, color: '#171314', background: role === r ? '#a9dfed' : 'transparent', border: 0, cursor: 'pointer',
+                  fontSize: 14, color: '#171314', background: role === r ? '#a9dfed' : 'transparent', border: 0, cursor: 'pointer',
                 }}
               >
                 {ROLE_LABELS[r]}
@@ -67,7 +66,7 @@ export function Header({ active, setOpen }: { active: NavKey; setOpen: (v: boole
               onClick={() => { clearRole(); setRoleMenuOpen(false); router.push('/') }}
               style={{
                 display: 'flex', alignItems: 'center', gap: 6, width: '100%', textAlign: 'left', padding: '8px 10px',
-                borderRadius: 7, fontSize: 11, color: '#a4453f', background: 'transparent', border: 0, cursor: 'pointer', marginTop: 4,
+                borderRadius: 7, fontSize: 14, color: '#ee7468', background: 'transparent', border: 0, cursor: 'pointer', marginTop: 4,
               }}
             >
               <LogOut size={12} /> Exit workspace

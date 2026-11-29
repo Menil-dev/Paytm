@@ -35,6 +35,12 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+# Groq (OpenAI-compatible chat API). If LLM_API is set it is used first; otherwise Gemini below.
+# LLM_API holds the Groq key. LLM_MODEL overrides the model name.
+LLM_API = os.environ.get("LLM_API")
+LLM_MODEL = os.environ.get("LLM_MODEL", "openai/gpt-oss-20b")
+GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
+
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 # gemini-flash-latest: Google's own rolling alias for the current
 # recommended flash-tier model (per their own current sample requests) --
@@ -125,12 +131,38 @@ def _build_prompt(
         "Keep it to 3-5 sentences.\n\n"
         f"Decision outcome: {outcome} (effective status: {effective_outcome})\n"
         + (f"Risk grade: {risk_grade}\n" if risk_grade else "")
-        + (f"Eligible amount: {eligible_amount}\n" if eligible_amount is not None else "")
+        + (f"Eligible amount: ₹{eligible_amount:,.0f} (Indian rupees)\n" if eligible_amount is not None else "")
         + (f"Interest rate: {interest_rate}%\n" if interest_rate is not None else "")
         + f"Reason codes triggered: {', '.join(reason_codes) if reason_codes else 'none'}\n"
         + f"Underlying factors (from the rules engine and/or the risk model):\n{facts}\n\n"
         "Write the explanation now, as if speaking directly to the applicant or a reviewer."
     )
+
+
+def _groq_explain(prompt: str) -> str | None:
+    """one short completion from Groq; any failure degrades to None, same contract as the Gemini path"""
+    try:
+        response = httpx.post(
+            GROQ_URL,
+            headers={"Authorization": f"Bearer {LLM_API}"},
+            json={
+                "model": LLM_MODEL,
+                "messages": [{"role": "user", "content": prompt}],
+                "temperature": 0.2,
+                "max_tokens": 900,           # gpt-oss models "think" first; leave room for the visible answer
+                "reasoning_effort": "low",
+            },
+            timeout=_TIMEOUT_SECONDS,
+        )
+        response.raise_for_status()
+        text = (response.json()["choices"][0]["message"]["content"] or "").strip()
+        if not text:
+            return None
+        _cache_put(prompt, text)
+        return text
+    except Exception as exc:  # noqa: BLE001 -- network / auth / quota / malformed response must never raise into the request path
+        print(f"[llm_explain] Groq call failed: {type(exc).__name__}: {exc}")
+        return None
 
 
 def generate_plain_english_explanation(
@@ -143,11 +175,11 @@ def generate_plain_english_explanation(
     top_reasons: list[str],
 ) -> str | None:
     """
-    returns a plain-English paragraph, or None if GEMINI_API_KEY isn't set
+    returns a plain-English paragraph, or None if neither LLM_API (Groq) nor GEMINI_API_KEY is set
     or the call fails for any reason — callers must treat None as "not
     available right now", not as an error to surface to the judge mid-demo.
     """
-    if not GEMINI_API_KEY:
+    if not (LLM_API or GEMINI_API_KEY):
         return None
 
     prompt = _build_prompt(outcome, effective_outcome, risk_grade, eligible_amount, interest_rate, reason_codes, top_reasons)
@@ -158,6 +190,9 @@ def generate_plain_english_explanation(
     if not _allow_call():
         print("[llm_explain] Gemini rate cap reached -- returning no plain-English paragraph (structured reasons unaffected)")
         return None
+
+    if LLM_API:
+        return _groq_explain(prompt)
 
     try:
         response = httpx.post(

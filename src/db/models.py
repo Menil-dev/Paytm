@@ -467,3 +467,30 @@ class WeightedScoringConfig(Base):
     effective_to: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_by: Mapped[str] = mapped_column(String(128), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
+# ---------------------------------------------------------------------------
+# customers — the borrower-facing side (mobile + password account)
+# ---------------------------------------------------------------------------
+
+class Customer(Base):
+    """
+    a self-service borrower account. profile holds everything collected at
+    sign-up (personal, employment/business, obligations); credit_data holds
+    the MOCK bureau/bank pull generated from that profile (master, feature
+    vector, bureau, bank rows) so a restart can rehydrate the in-memory
+    dataset without regenerating a different score. applicant_id links to
+    that generated applicant, which is what applications reference.
+    """
+
+    __tablename__ = "customers"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    mobile: Mapped[str] = mapped_column(String(10), unique=True, index=True, nullable=False)
+    password_hash: Mapped[str] = mapped_column(String(256), nullable=False)
+    full_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    applicant_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    profile: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    credit_data: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    applicant_id: Mapped[str | None] = mapped_column(String(64), index=True, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
